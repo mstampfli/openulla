@@ -9,6 +9,7 @@ was observed; a missing command does not establish that a host lacks ULLA suppor
 | 2026-10-18, M1 / Broadcom | Microphone transitions within an established AirPods connection | 18,623 | [Report](2026-10-18-m1-airpods-established-session/README.md) |
 | 2026-10-19, M1 / Broadcom | Normal AirPods reconnection and playback | 23,767 | [Report](2026-10-19-m1-airpods-reconnection/README.md) |
 | 2026-11-25 and 26, Pi 4B and Intel AX200 | AAP start on AirPods 5, with a Pi open-only control and bidirectional LMP diagnostics | Seven BlueZ files | [Report and frame index](2026-11-25-airpods5-pi-ax200/README.md) |
+| 2026-11-30 and 12-01, patched Pi 4B BCM4345C0 | Over-the-air LMP `0x73 → 07 73` acceptance, `0x74` scheduling and five-triple `0x7B/0x1C` band-range cycles on AirPods 5 | Nine BlueZ files | [Report and frame index](2026-12-01-airpods5-pi-0x73-bands/README.md) |
 
 ## What is preserved in the M1 captures
 
