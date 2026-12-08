@@ -148,6 +148,18 @@ be injecting half-blind, with only the mode-change vendor event of section 6.0 c
 HCI. And that project notes Broadcom disabled `Write_RAM` on chips from about 2020, so newer
 silicon is worse for this, not better.
 
+**Update: measured from Linux on Raspberry Pi 4B (`BCM4345C0`, `0x6119` build `0382`).** Stock
+`0382` still accepts `Write_RAM` and exposes both `VSC_SendLmpPdu` (`0xFC58`) and 63-byte BlueZ
+`vendor_diag` LMP traces; redirecting its descriptor selector at `[0x0020256c]` to unused Patch
+Code SRAM (`0x000dc8d8`) lets an unrooted-flash Pi 4B send and record `0x73`, `0x74` and `0x7B`
+from Linux (`tools/pi_bcm4345c0_patch.py`, `tools/pi_ulla_session.py` and
+`tools/inspect_pi_lmp.py`). Real AirPods 5 (`0x2030`, `9B47`) answered `0x7B/0x0A` with
+`0xc00016f6`, returned five-triple 17-byte `0x7B/0x1C` band ranges and mask `0x05` after
+`AAP 0x0029` + `0x7B/0x15`, and accepted `0x73` with `07 73` across Classic, Lite, 2.4 GHz and
+U-NII-3-only proposals before stopping at the expected physical-layer boundary after `0x74`. See
+[pi-bcm4345c0-lmp.md](pi-bcm4345c0-lmp.md) and
+[evidence/2026-12-01-airpods5-pi-0x73-bands](../evidence/2026-12-01-airpods5-pi-0x73-bands/README.md).
+
 ## 3. A software radio: the air format
 
 The air format is the largest thing still open, but it is no longer entirely closed, and a

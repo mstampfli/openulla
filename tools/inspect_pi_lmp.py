@@ -4,8 +4,10 @@ Usage: python inspect_pi_lmp.py capture.btsnoop --peer <full-Bluetooth-address>
 The JSON omits addresses, link keys and raw packets. A controller TX indication
 is local evidence. A matching peer response adds evidence of peer reception.
 Neither field measures RF frequency. See BlueZ monitor/broadcom.c and OpenULLA
-docs/protocol.md sections 5.1, 5.3, 5.8 and 6.2 for the interpreted fields.
+docs/protocol.md sections 5.1, 5.2, 5.3, 5.8, 5.15, 6.2 and 6.5.
 """
+
+from __future__ import annotations
 
 import argparse
 import hashlib
@@ -18,6 +20,8 @@ from pathlib import Path
 HEADER = b"btsnoop\0" + struct.pack(">II", 1, 2001)
 RECORD = struct.Struct(">IIIIQ")
 BROADCOM_CYPRESS = {15, 305}
+FIXED_7B_LENGTHS = {0x0A: 6, 0x0B: 6, 0x15: 13, 0x16: 13, 0x17: 3, 0x1A: 13}
+RANGE_PDU_LENGTHS = (5, 8, 11, 14, 17)
 
 
 def address(value):
@@ -49,11 +53,78 @@ def is_lmp_diag(body):
     return len(body) == 63 and body[0] in (0, 1)
 
 
+def decode_7b_length(diag, sent, ext):
+    """Determine effective PDU byte length and provenance for an escape 0x7B diagnostic."""
+    if sent and 2 <= diag[29] <= 17:
+        return diag[29], "tx_queue_item_29", True
+    if not sent and diag[31] == 0xD5:
+        if (diag[30] & 3) != 3:
+            return None, "invalid_stamped_rx_header", False
+        rx_len = diag[30] >> 3
+        if 2 <= rx_len <= 17:
+            return rx_len, "rx_payload_header_0xd5", True
+        return None, "out_of_range_stamped_rx_length", False
+    if ext in FIXED_7B_LENGTHS:
+        return FIXED_7B_LENGTHS[ext], "fixed_opcode_format", False
+    return None, "untagged_variable_length_rx", False
+
+
+def build_range_cycles(events):
+    """Group peer 0x7B range advertisements (`0x16 -> 0x1C -> closing 0x17`) in wire order."""
+    cycles = []
+    current = None
+    for event in events:
+        if event["direction"] != "peer_rx_at_local":
+            continue
+        ext = event["ext_opcode"]
+        if ext == "0x16" or (ext == "0x1c" and current is None):
+            current = {
+                "connection_frame": event["connection_frame"],
+                "reply_frame": event["frame"] if ext == "0x16" else None,
+                "range_frames": [],
+                "ranges": [],
+                "closing_mask_frame": None,
+                "allowed_band_mask": None,
+                "length_verified": ext == "0x16" and event["length_verified"],
+                "complete": False,
+            }
+            cycles.append(current)
+        if current is None:
+            continue
+        if event["connection_frame"] != current["connection_frame"]:
+            current = None
+            continue
+        if ext == "0x1c":
+            current["range_frames"].append(event["frame"])
+            current["ranges"].extend(event.get("ranges", []))
+            current["length_verified"] = bool(
+                current["length_verified"] and event["length_verified"] and "ranges" in event
+            )
+        elif ext == "0x17":
+            current["closing_mask_frame"] = event["frame"]
+            mask = int(event["allowed_band_mask"], 16)
+            current["allowed_band_mask"] = event["allowed_band_mask"]
+            slots = [r["band"] for r in current["ranges"]]
+            covered = sum(1 << s for s in set(slots) if s < 8)
+            ordered = slots == sorted(set(slots)) and all(0 <= s < 8 and s != 3 for s in slots)
+            current["complete"] = bool(
+                current["length_verified"]
+                and current["range_frames"]
+                and event["length_verified"]
+                and ordered
+                and not (mask & ~covered)
+            )
+            current = None
+    return cycles
+
+
 def inspect(path, peer):
     data = path.read_bytes()
-    manufacturer, connections, pending, diagnostic_forms = {}, {}, {}, {}
+    manufacturer, connections, pending, pending_conn, diagnostic_forms = {}, {}, {}, {}, {}
     directions, opcodes, coverage = Counter(), Counter(), Counter()
-    setup, responses, matches, features, masks = [], [], [], [], []
+    setup, schedules, responses, matches, role_tid_matches = [], [], [], [], []
+    features, masks, ranges, blocks, classifications, cycle_inputs = [], [], [], [], [], []
+    detaches, unknown_rejections = [], []
     acl_windows, frame, eligible = 0, 0, 0
 
     for frame, index, op, timestamp, body in records(data):
@@ -89,9 +160,6 @@ def inspect(path, peer):
         if manufacturer.get(index) not in BROADCOM_CYPRESS:
             coverage["unverified_controller_diag"] += 1
             continue
-        # Some recorders mirror a diagnostic, including its controller clock,
-        # in both forms. Suppress only an identical, nearby cross-form copy.
-        # All packets of either form remain usable when a recorder changes mode.
         identity = (index, diag)
         previous = diagnostic_forms.get(identity)
         if previous and previous[0] != op and 0 <= timestamp - previous[1] <= 20000:
@@ -115,16 +183,33 @@ def inspect(path, peer):
         opcodes[f"0x{opcode:02x}"] += 1
         item = dict(frame=frame, connection_frame=opened, direction=direction, tid=tid)
         key = (index, opened, tid)
+        conn_key = (index, opened)
         if opcode == 0x73:
-            # Vendor diagnostics pad the payload to 63 bytes and carry no LMP
-            # length here. The protocol reference predicts nine bytes for 0x73.
-            setup.append(
-                dict(
-                    **item, diagnostic_prefix_9_bytes=pdu[:9].hex(" "), on_air_length_verified=False
-                )
+            hw_len = diag[29] if sent and 1 <= diag[29] <= 17 else None
+            entry = dict(
+                **item,
+                diagnostic_prefix_9_bytes=pdu[:9].hex(" "),
+                on_air_length_verified=(hw_len == 9),
             )
+            if hw_len is not None:
+                entry["hw_tx_len"] = hw_len
+            setup.append(entry)
             if sent:
                 pending.setdefault(key, []).append((frame, timestamp))
+                pending_conn.setdefault(conn_key, []).append((frame, timestamp, tid))
+        elif opcode == 0x74:
+            hw_len = diag[29] if sent and 1 <= diag[29] <= 17 else None
+            target_clock, correction = struct.unpack_from("<Ih", pdu, 1)
+            sched = dict(
+                **item,
+                diagnostic_prefix_7_bytes=pdu[:7].hex(" "),
+                target_clock_26b=f"0x{target_clock & 0x03FFFFFF:07x}",
+                correction_s16=correction,
+                on_air_length_verified=(hw_len == 7),
+            )
+            if hw_len is not None:
+                sched["hw_tx_len"] = hw_len
+            schedules.append(sched)
         elif opcode in (3, 4) and pdu[1] == 0x73:
             item["response"] = "accepted" if opcode == 3 else "not_accepted"
             if opcode == 4:
@@ -143,27 +228,102 @@ def inspect(path, peer):
                             response=item["response"],
                         )
                     )
+                    pending_conn[conn_key] = [
+                        r for r in pending_conn.get(conn_key, []) if r[0] != start
+                    ]
                 elif len(requests) > 1:
                     coverage["ambiguous_repeated_requests"] += 1
+                else:
+                    # On AirPods 5 (9B47), Peripheral replies carry role-derived TID = 1 (`07 73`)
+                    # when answering a Central TID = 0 (`e6 ...`) setup request.
+                    cross = [r for r in pending_conn.get(conn_key, []) if r[2] != tid]
+                    if len(cross) == 1:
+                        start, previous_time, req_tid = cross[0]
+                        role_tid_matches.append(
+                            dict(
+                                request_frame=start,
+                                response_frame=frame,
+                                elapsed_us=timestamp - previous_time,
+                                request_tid=req_tid,
+                                response_tid=tid,
+                                response=item["response"],
+                            )
+                        )
+        elif opcode == 4 and pdu[1] == 0x7B:
+            unknown_rejections.append(
+                dict(**item, rejected_opcode="0x7b", reason=f"0x{pdu[2]:02x}")
+            )
+        elif opcode == 7:
+            detaches.append(dict(**item, reason=f"0x{pdu[1]:02x}"))
         elif opcode == 0x7B:
             ext = pdu[1]
-            if ext in (0x0A, 0x0B):
+            eff_len, len_src, len_ok = decode_7b_length(diag, sent, ext)
+            if ext in (0x0A, 0x0B) and eff_len == 6:
                 features.append(
                     dict(
                         **item,
                         message="request" if ext == 0x0A else "reply",
                         feature_word=f"0x{int.from_bytes(pdu[2:6], 'little'):08x}",
+                        length_source=len_src,
+                        length_verified=len_ok,
                     )
                 )
-            elif ext == 0x17:
-                masks.append(
+            elif ext in (0x15, 0x16) and eff_len == 13:
+                blocks.append(
                     dict(
                         **item,
-                        allowed_band_mask=f"0x{pdu[2]:02x}",
-                        allows_unii_1=bool(pdu[2] & 0x02),
-                        allows_unii_3=bool(pdu[2] & 0x04),
+                        message="request" if ext == 0x15 else "reply",
+                        payload_11_bytes=pdu[2:13].hex(" "),
+                        length_source=len_src,
+                        length_verified=len_ok,
                     )
                 )
+                if ext == 0x16:
+                    cycle_inputs.append(
+                        dict(
+                            **item,
+                            ext_opcode="0x16",
+                            length_verified=len_ok,
+                        )
+                    )
+            elif ext == 0x17 and eff_len == 3:
+                mask_entry = dict(
+                    **item,
+                    allowed_band_mask=f"0x{pdu[2]:02x}",
+                    allows_unii_1=bool(pdu[2] & 0x02),
+                    allows_unii_3=bool(pdu[2] & 0x04),
+                    length_source=len_src,
+                    length_verified=len_ok,
+                )
+                masks.append(mask_entry)
+                cycle_inputs.append(dict(**mask_entry, ext_opcode="0x17"))
+            elif ext == 0x1A and eff_len == 13:
+                classifications.append(
+                    dict(
+                        **item,
+                        table_selector=pdu[2],
+                        map_10_bytes=pdu[3:13].hex(" "),
+                        length_source=len_src,
+                        length_verified=len_ok,
+                    )
+                )
+            elif ext == 0x1C:
+                range_entry = dict(
+                    **item,
+                    effective_length=eff_len,
+                    length_source=len_src,
+                    length_verified=len_ok,
+                )
+                if eff_len in RANGE_PDU_LENGTHS:
+                    parsed_ranges = [
+                        dict(band=pdu[pos], start=pdu[pos + 1], length=pdu[pos + 2])
+                        for pos in range(2, eff_len, 3)
+                    ]
+                    range_entry["ranges"] = parsed_ranges
+                else:
+                    coverage["undecoded_0x1c_length"] += 1
+                ranges.append(range_entry)
+                cycle_inputs.append(dict(**range_entry, ext_opcode="0x1c"))
     if directions:
         visibility = "target_lmp_diagnostics_present"
     elif eligible:
@@ -180,11 +340,22 @@ def inspect(path, peer):
         attributed_opcodes=dict(sorted(opcodes.items())),
         coverage_notes=dict(coverage),
         setup_0x73=setup,
+        schedules_0x74=schedules,
         responses_referencing_0x73=responses,
         matched_peer_responses_to_local_0x73=matches,
+        role_tid_peer_responses_to_local_0x73=role_tid_matches,
         apple_feature_exchange=features,
+        band_block_exchange=blocks,
         advertised_band_masks=masks,
-        lmp_length_source="fixed 63-byte diagnostic; 0x73 prefix uses expected 9-byte layout",
+        advertised_band_ranges=ranges,
+        range_advertisement_cycles=build_range_cycles(cycle_inputs),
+        channel_classifications=classifications,
+        unknown_0x7b_rejections=unknown_rejections,
+        detach_reasons=detaches,
+        lmp_length_source=(
+            "local_tx uses BCM queue item[29] when non-zero; peer_rx uses 0385 0xd5 "
+            "header stamp at diag[30:32] when present, else fixed opcode length"
+        ),
         rf_frequency_observable=False,
     )
 
