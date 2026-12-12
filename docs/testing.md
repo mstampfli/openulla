@@ -171,6 +171,9 @@ What is still missing is everything below the payload header: the access code, t
 coding, the guard and trailer, and the hopping sequence. A capture is still the only way to
 those.
 
+For paging specifically (after AAP 0x25), the channels are known: see
+[ubo-page.md](ubo-page.md), which also has a full-duplex page-probe tool.
+
 **You do not need to cover the whole band.** 79 channels across the 88 MHz of 5157 to 5245 MHz
 is about 1 MHz of spacing, so a 20 MHz capture holds roughly twenty of them, and a five-slot
 packet stays on one hop frequency for its whole duration, so about one packet in four lands in
