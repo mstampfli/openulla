@@ -408,18 +408,34 @@ def _envelope(iq, block):
     return (np.abs(iq[:n]) ** 2).reshape(-1, block).mean(axis=1)
 
 
-def align_tx(rx, tx_period, sample_rate, min_contrast_db=6):
+def _bursts(on):
+    """[(start, stop)] of the True runs in a boolean array."""
+    import numpy as np
+
+    edges = np.flatnonzero(np.diff(np.r_[0, on.astype(np.int8), 0]))
+    return list(zip(edges[::2].tolist(), edges[1::2].tolist(), strict=True))
+
+
+def align_tx(rx, tx_period, sample_rate, min_contrast_db=6, lo_shift_mhz=0.0, max_periods=64):
     """Lag (samples, modulo the train period) of our own TX leaking into RX.
 
-    Folds the RX power envelope onto one train period and circularly
+    Step 1 folds the RX power envelope onto one train period and circularly
     correlates it with the TX envelope (1 us resolution). Returns None when
     the folded envelope at that lag is not ``min_contrast_db`` above the
     rest, i.e. our TX is not visible in the RX band.
+
+    Step 2: the burst pattern repeats every TX/RX slot pair (1250 us) inside
+    a train, so the envelope only fixes the lag modulo one pair. Each pair
+    phase is scored by correlating the complex train burst by burst
+    (noncoherently across bursts); the IDs sit on different hop frequencies,
+    so only the true phase lines up. ``lo_shift_mhz`` is TX LO minus RX LO.
+    Only the first ``max_periods`` train periods are read.
     """
     import numpy as np
 
-    block = max(1, sample_rate // 1_000_000)
     period = len(tx_period)
+    rx = np.asarray(rx[: period * max_periods])
+    block = max(1, sample_rate // 1_000_000)
     if period % block:
         raise ValueError("train period must be a whole number of microseconds")
     p_tx = _envelope(tx_period, block)
@@ -437,21 +453,42 @@ def align_tx(rx, tx_period, sample_rate, min_contrast_db=6):
     contrast = folded[on].mean() / max(folded[~on].mean(), 1e-30)
     if 10 * np.log10(max(contrast, 1e-30)) < min_contrast_db:
         return None
-    return shift * block
+
+    coarse = shift * block
+    pair = round(2 * SLOT_US * 1e-6 * sample_rate)
+    n = np.arange(period)
+    ref = tx_period * np.exp(2j * np.pi * lo_shift_mhz * 1e6 * n / sample_rate)
+    bursts = _bursts(np.abs(tx_period) > 0)
+    best, best_score = coarse, -1.0
+    for cand in range(coarse % pair, period, pair):
+        score = 0.0
+        for r in range(4):
+            start = cand + r * period
+            if start + period > len(rx):
+                break
+            seg = rx[start : start + period]
+            score += sum(abs(np.vdot(ref[a:b], seg[a:b])) for a, b in bursts)
+        if score > best_score:
+            best, best_score = cand, score
+    return best
 
 
-def tx_mask(length, tx_period, lag, sample_rate, guard_us=10):
-    """True where our own TX (tiled from ``lag``) is on, widened by ``guard_us``."""
+def tx_mask(length, tx_period, lag, sample_rate, guard_us=10, start=0):
+    """True where our own TX (tiled from ``lag``) is on, widened by ``guard_us``.
+
+    Covers capture samples ``start .. start + length``, so a long capture can
+    be blanked chunk by chunk.
+    """
     import numpy as np
 
     on = np.abs(tx_period) > 0
     period = len(on)
-    idx = (np.arange(length) - lag) % period
-    mask = on[idx]
-    g = int(guard_us * 1e-6 * sample_rate)
+    g = round(guard_us * 1e-6 * sample_rate)
+    idx = (np.arange(start - g, start + length + g) - lag) % period
+    mask = on[idx].astype(np.int32)
     if g:
-        mask = np.convolve(mask.astype(np.int8), np.ones(2 * g + 1, np.int8), "same") > 0
-    return mask
+        mask = np.convolve(mask, np.ones(2 * g + 1, np.int32), "same")
+    return mask[g : g + length] > 0
 
 
 # ---------------------------------------------------------------- detection
@@ -605,20 +642,55 @@ def _peaks(score, threshold, spacing, off, dec=1):
     return out
 
 
-def replies(hits, expected, sample_rate, tolerance_us=12):
+def replies(hits, expected, sample_rate, tolerance_us=12, period=None):
     """Hits on f'(X) about 625 us after one of our IDs on f(X).
 
     ``expected`` is ``expected_replies(...)`` output: (sample, offset, X).
-    Returns [(hit, X)].
+    With ``period`` (samples), ``expected`` need only cover one train and
+    hits are matched modulo the train period. Returns [(hit, X)].
     """
     tol = tolerance_us * 1e-6 * sample_rate
     out = []
     for hit in hits:
         for s, off, x in expected:
-            if abs(hit.channel_offset_mhz - off) < 0.25 and abs(hit.sample - s) <= tol:
+            d = hit.sample - s
+            if period:
+                d = (d + period // 2) % period - period // 2
+            if abs(hit.channel_offset_mhz - off) < 0.25 and abs(d) <= tol:
                 out.append((hit, x))
                 break
     return out
+
+
+def detect_capture(
+    iq, sample_rate, lap, offsets_mhz, search=None, chunk_s=0.1, blank_fn=None, **kw
+):
+    """Run a detector over a long capture (e.g. a ``numpy.memmap``) in chunks.
+
+    A 41 s window at 20 MS/s is 819 M samples; mixing it in one piece needs
+    tens of GiB. Each chunk is ``chunk_s`` long plus a 200 us margin on both
+    sides (more than one ID, the filter and the guard), and only hits that
+    start inside the chunk's own span are kept. ``blank_fn(start, length)``
+    returns the blanking mask for a chunk.
+    """
+    import numpy as np
+
+    search = search or detect_id_coherent
+    n = len(iq)
+    step = max(1, round(chunk_s * sample_rate))
+    margin = round(200e-6 * sample_rate)
+    hits = []
+    for start in range(0, n, step):
+        lo = max(0, start - margin)
+        hi = min(n, start + step + margin)
+        chunk = np.asarray(iq[lo:hi])
+        if blank_fn is not None:
+            kw["blank"] = blank_fn(lo, len(chunk))
+        for h in search(chunk, sample_rate, lap, offsets_mhz, **kw):
+            g = h.sample + lo
+            if start <= g < start + step:
+                hits.append(Hit(g, h.channel_offset_mhz, h.score))
+    return sorted(hits, key=lambda x: x.sample)
 
 
 # ---------------------------------------------------------------- CLI
@@ -723,30 +795,32 @@ def main(argv=None):
         import numpy as np
 
         w = _plan(args)[args.window]
-        iq = np.fromfile(args.capture, dtype=np.complex64)
+        iq = np.memmap(args.capture, dtype=np.complex64, mode="r")
         period = tx_buffer(args.lap, w, args.rate, 1)
-        lag = args.lag_us
-        if lag is not None:
-            lag = round(lag * 1e-6 * args.rate)
+        if args.lag_us is not None:
+            lag = round(args.lag_us * 1e-6 * args.rate)
         else:
-            lag = align_tx(iq, period, args.rate)
-        blank = None
+            shift = w.tx_center_mhz - w.rx_center_mhz
+            lag = align_tx(iq, period, args.rate, lo_shift_mhz=shift)
+        blank_fn = None
         if lag is not None and not args.no_blank:
-            blank = tx_mask(len(iq), period, lag, args.rate)
+
+            def blank_fn(start, length):
+                return tx_mask(length, period, lag, args.rate, start=start)
+
         search = detect_id if args.fast else detect_id_coherent
-        kw = {"power_floor": args.power_floor, "blank": blank}
+        kw = {"power_floor": args.power_floor}
         if args.threshold is not None:
             kw["threshold"] = args.threshold
         offsets = sorted(set(w.reply_offsets()))
-        hits = search(iq, args.rate, args.lap, offsets, **kw)
+        hits = detect_capture(iq, args.rate, args.lap, offsets, search, blank_fn=blank_fn, **kw)
         if lag is None:
             print("own TX not visible in RX and no --lag-us: hits on f' only, no timing check")
             for hit in hits:
                 print(f"ID on f' {hit.sample / args.rate * 1e3:10.3f} ms  score {hit.score:.2f}")
             return 0
-        repeats = len(iq) // len(period) + 2
-        expected = expected_replies(w, args.rate, repeats, lag - len(period))
-        found = replies(hits, expected, args.rate)
+        expected = expected_replies(w, args.rate, 1, lag)
+        found = replies(hits, expected, args.rate, period=len(period))
         print(f"own-TX lag {lag / args.rate * 1e6:.0f} us; {len(hits)} ID hits on f'")
         for hit, x in found:
             print(f"REPLY {hit.sample / args.rate * 1e3:10.3f} ms  X={x}  score {hit.score:.2f}")

@@ -154,3 +154,74 @@ def test_cli_plan_and_detect_round_trip(tmp_path, capsys):
     text = capsys.readouterr().out
     assert f"X={x}" in text and "REPLY" in text
     assert f"{LAP:06x}" not in text.lower()
+
+
+# ---------------------------------------------------------------- review fixes
+
+
+@pytest.mark.parametrize("pair_index", [0, 1])
+def test_align_resolves_the_hop_pair_phase(pair_index):
+    # The burst envelope repeats every 1250 us inside a train; the complex
+    # step must still pick the true lag (160 us vs 1410 us for window 0).
+    w = pp.page_plan(UAP, LAP)[0]
+    assert len(w.xs) >= 4
+    train = pp.tx_buffer(LAP, w, FS, 1)
+    lag = (160 + 1250 * pair_index) * 20
+    rx = np.tile(np.roll(train, lag), 4) * 100 + _noise(np.random.default_rng(1), 4 * len(train), 0)
+    assert abs(pp.align_tx(rx, train, FS) - lag) <= 20
+
+
+def test_align_with_separate_tx_and_rx_los():
+    w = next(w for w in pp.page_plan(UAP, LAP) if w.tx_center_mhz != w.rx_center_mhz)
+    train = pp.tx_buffer(LAP, w, FS, 1)
+    shift = w.tx_center_mhz - w.rx_center_mhz
+    lag = 1250 * 20 + 777
+    leak = np.tile(np.roll(train, lag), 4)
+    n = np.arange(len(leak))
+    leak = leak * np.exp(2j * np.pi * shift * 1e6 * n / FS)  # TX seen from the RX LO
+    rx = 100 * leak + _noise(np.random.default_rng(2), len(leak), 0)
+    found = pp.align_tx(rx, train, FS, lo_shift_mhz=shift)
+    assert found is not None and abs(found - lag) <= 20
+
+
+def test_tx_mask_covers_every_burst_at_20msps():
+    w = _shared_lo_window()
+    train = pp.tx_buffer(LAP, w, FS, 1)
+    on = np.abs(train) > 0
+    mask = pp.tx_mask(len(train), train, 0, FS)
+    assert mask[on].all()  # was ~19 % with the int8 dilation
+    g = 10 * 20
+    for a, b in pp._bursts(on):
+        assert mask[max(0, a - g) : b + g].all()
+    for at, _, _ in pp.expected_replies(w, FS, 1):
+        if at + 1360 <= len(mask):
+            assert not mask[at : at + 1360].any()
+    # chunked masks agree with the whole-capture mask
+    whole = pp.tx_mask(3 * len(train), train, 123, FS)
+    parts = np.concatenate(
+        [pp.tx_mask(1000, train, 123, FS, start=s) for s in range(0, 3 * len(train), 1000)]
+    )[: len(whole)]
+    assert (whole == parts).all()
+
+
+def test_chunked_detection_matches_whole_capture():
+    rng = np.random.default_rng(31)
+    n = 60_000
+    sig = _reply(n, 19_950, 1.5) + _reply(n, 40_000, -2.5)  # first one straddles 20_000
+    rx = sig + _noise(rng, n, 3)
+    whole = pp.detect_id_coherent(rx, FS, LAP, [1.5, -2.5])
+    chunked = pp.detect_capture(rx, FS, LAP, [1.5, -2.5], chunk_s=0.001)
+    assert [(h.sample, h.channel_offset_mhz) for h in chunked] == [
+        (h.sample, h.channel_offset_mhz) for h in whole
+    ]
+    assert len(chunked) == 2
+
+
+def test_replies_match_modulo_the_train_period():
+    w = _shared_lo_window()
+    period = len(pp.tx_buffer(LAP, w, FS, 1))
+    expected = pp.expected_replies(w, FS, 1, 500)
+    s, off, x = expected[1]
+    hit = pp.Hit(s + 1000 * period + 3, off, 0.9)
+    assert pp.replies([hit], expected, FS, period=period) == [(hit, x)]
+    assert pp.replies([hit], expected, FS) == []
