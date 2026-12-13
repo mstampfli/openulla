@@ -63,6 +63,14 @@ moved three states and is now waiting for the radio handshake.
 frame, and the earbuds volunteer a stream of their own status frames in
 between.)
 
+**And not only the host side.** On 2026-12-01 a Raspberry Pi 4B, its stock
+Broadcom controller patched in RAM only, drove the link-manager setup itself
+over the air: AirPods 5 accepted Apple's setup PDU in Classic, Lite, 2.4 GHz
+and 5 GHz proposals, and the link then stopped at the radio, the one layer no
+commodity Bluetooth chip can form ([docs/testing.md](docs/testing.md) section 2,
+[docs/pi-bcm4345c0-lmp.md](docs/pi-bcm4345c0-lmp.md)). What is proven, what is
+open and what each open part needs is in [docs/testing.md](docs/testing.md).
+
 Where the layers sit:
 
 ```
@@ -73,7 +81,7 @@ Where the layers sit:
   other earbud
   ---
   earbud session manager -> its own controller, HCI vendor commands   <- recovered
-  controller <-> controller, link-manager PDUs on the same ACL link   <- recovered
+  controller <-> controller, link-manager PDUs on the same ACL link   <- recovered, driven from a Pi 4B
   then the radio changes mode and carries audio                       <- NOT recovered
 ```
 
@@ -377,9 +385,13 @@ mode** as a first-class citizen, with its own mode value, its own receive client
 in the audio DSP and its own failure reason.
 
 What none of that establishes, and nobody should claim it does: that a Mac's or
-an iPhone's software ever drives this link, that the lite mode uses the 2.4 GHz
-band, or that a non-Apple controller could form these modulations. Those are the
-open questions, and they are the cheap ones to answer.
+an iPhone's software ever drives this link, or that the lite mode uses the
+2.4 GHz band. Those two are open, and they are the cheap ones to answer. A third
+question that used to stand here is now settled both ways: a non-Apple
+controller **can** drive the negotiation (a patched Raspberry Pi 4B did,
+2026-12-01) and **cannot** form these modulations, because Apple's own
+measurements put HDR at two and four times Bluetooth's channel width and symbol
+rate, which is modem hardware ([docs/testing.md](docs/testing.md) section 3).
 
 **Two contributors have since narrowed the first of them**, both reported in
 [issue #3](https://github.com/mstampfli/openulla/issues/3), recorded with their
@@ -403,15 +415,16 @@ captured over HCI at all.
 
 ## How you can help
 
-Everything the firmware itself can answer has been answered. What is left needs
-hardware this project does not have, and
-[docs/testing.md](docs/testing.md) says exactly what each kind of hardware can
-settle, what to run, and what each outcome would mean. The short version:
+Everything the firmware itself can answer has been answered, and the
+negotiation has been driven from non-Apple hardware. What is left needs hardware
+this project does not have, and [docs/testing.md](docs/testing.md) says what is
+proven, what is open, what each open part needs, and what each outcome would
+mean. The short version:
 
 | if you have | the one thing to do |
 |---|---|
 | an Apple host that drives the link (Vision Pro, possibly a Mac) | capture HCI across a **first** connection or a provoked band switch, and look for a seven-byte 0xFE50. A steady stream and a reconnection have both been done on a Broadcom Mac and hold none (evidence/) |
-| a Nexus 5 or a CYW920735Q60EVB-01, the two parts that can inject these opcodes | `sudo python3 tools/ulla_probe.py` first, then drive the setup exchange of section 5 and report what the earbuds answer |
+| a Raspberry Pi 4B (or a Nexus 5 or a CYW920735Q60EVB-01) | rerun the over-the-air setup (`tools/pi_ulla_session.py`; done once, on AirPods 5) against other earbuds, AirPods Pro 2 (USB-C) above all, and report what they answer |
 | a software radio with 20 MHz of bandwidth | capture a slice, not the whole band: one packet in four lands in it whole, HDR is in the 2.4 GHz band too, and a decoder now has the TYPE codes, the payload maxima and the twelve-bit length field to match against |
 | no hardware at all | implement a layer against [interop/](interop/) and report a mismatch |
 
@@ -463,9 +476,9 @@ link keys and other people's device addresses.
   and the reason codes.
 - `docs/measurements.md`: what was observed against real earbuds from Linux,
   with the exact bytes sent and received.
-- `docs/testing.md`: what is left to test and who can test it - what an Apple
-  host can settle, what a patchable controller can, what each outcome would
-  mean, and what is parked waiting on hardware rather than on analysis.
+- `docs/testing.md`: what is proven, what is open and what each open part
+  needs - what an Apple host can settle, what the patched controller already
+  did, what a software radio can add, what each outcome would mean.
 - `docs/airpods5-classic-replay.md`: build-specific offline setup-word and
   transaction replay across Vision Pro M5 `24M372` and AirPods 5 `9B47`.
 - `docs/pi-bcm4345c0-lmp.md`: reversible `BCM4345C0` (`0382` to `0384`/`0385`)

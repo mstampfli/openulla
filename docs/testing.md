@@ -1,20 +1,38 @@
-# What this project needs tested, and by whom
+# Testing: what is proven, what is open, and what each open part needs
 
-Most of what the AirPods' own firmware can answer has been answered: the setup protocol is
-documented field by field in [protocol.md](protocol.md), an implementation of it is in
-`openulla/`, and `tools/verify_claims.py` re-derives thirty-five groups of claims from the
-firmware image itself. Some firmware questions are still open and protocol.md marks each one
-`[open]` where it arises. What is left beyond those needs hardware this project does not have.
+## Where it stands
 
-Two different kinds of hardware answer two different questions, and it is worth being precise
-about which:
+**Proven.**
 
-| if you have | you can answer | you cannot answer |
+- **From the firmware.** The setup protocol is documented field by field in
+  [protocol.md](protocol.md), implemented in `openulla/`, and `tools/verify_claims.py`
+  re-derives thirty-five groups of claims from the firmware image itself. Some firmware
+  questions are still open, and protocol.md marks each one `[open]` where it arises.
+- **The host side, from a Linux laptop.** With no Apple authentication of any kind, the
+  earbuds accept the session request over the accessory protocol and start setting up the link
+  (README, "The short version"; [measurements.md](measurements.md)).
+- **The link-manager side, from non-Apple silicon, over the air (2026-12-01).** A Raspberry
+  Pi 4B's onboard `BCM4345C0`, stock firmware with a reversible RAM-only patch, sends and
+  records Apple's link-manager PDUs from standard Linux. Real AirPods 5 (`9B47`) completed the
+  `0x7B` capability and band-range exchanges and answered the setup PDU `0x73` with
+  `LMP_accepted` in Classic, Lite, 2.4 GHz and U-NII-3-only sessions, and the switch schedule
+  `0x74` went out. The link then stopped exactly where it was expected to: at the radio
+  (section 2, [pi-bcm4345c0-lmp.md](pi-bcm4345c0-lmp.md), evidence in
+  [evidence/2026-12-01-airpods5-pi-0x73-bands](../evidence/2026-12-01-airpods5-pi-0x73-bands/README.md)).
+
+So the whole negotiation is reachable from a stock Raspberry Pi and needs no key. What is left is
+the radio itself, and what Apple's own hosts do.
+
+**Open now, and what each part needs.**
+
+| open | what answers it | what it takes |
 |---|---|---|
-| an Apple host that drives the link (Vision Pro, possibly a Mac) | whether anything other than a Vision Pro drives it, with what parameters, and whether "HRB" is this protocol | nothing about non-Apple sources |
-| a Nexus 5 or a CYW920735Q60EVB-01, the two parts that can inject these opcodes (section 2) | whether the **negotiation** completes from non-Apple silicon, and what the earbuds answer when it does not | whether audio follows: the HDR radio modes are not in commodity silicon, so the mode change cannot succeed there |
-| a software radio with 20 MHz of bandwidth reaching 5.2 and 5.8 GHz | what the air format actually is, out of the one packet in four that lands in its window | anything about the host or controller interfaces |
-| no hardware at all | whether this project's own bytes and tables are right | anything new about the device |
+| the air format below the payload header: access code, header coding, guard and trailer, hopping (section 3) | a software radio with 20 MHz of bandwidth, listening to an Apple host that sends HDR at 2.4 GHz, or to a running link at 5 GHz | one receive-capable software radio and an Apple sender; listening only |
+| the audio payload: format, and whether it is encrypted (section 3) | a demodulated capture of a running session | the same software radio, and a Vision Pro session to listen to |
+| whether anything other than a Vision Pro drives the link, and whether "HRB" is this protocol (section 1) | an HCI capture on an Apple host across a first connection or a provoked band switch | a Mac and the earbuds; nothing to buy |
+| the same exchange with other earbuds, AirPods Pro 2 (USB-C) above all (section 2) | a rerun of the Pi 4B setup against them | a Raspberry Pi 4B and the earbuds |
+| audio from non-Apple hardware | a transmitter that forms HDR: 2 and 4 Msym/s pi/4 DQPSK at two and four times Bluetooth's channel width (section 3) | a real-time software-radio implementation; no commodity Bluetooth chip can, because the limit is the modem's hardware, and transmitting needs a radio-law answer first |
+| whether this project's own bytes and tables are right (section 4) | an independent implementation against [interop/](../interop/) | nothing |
 
 A result that contradicts what is written here is as valuable as one that confirms it, and a
 refusal that does not arrive is as informative as one that does. Nothing below is a request for
@@ -68,7 +86,17 @@ host with "Remote Device Terminated due to Low Resources", and by the time the a
 connected the first one is gone and the session has reset, so the test cannot tell its two
 outcomes apart ([measurements.md](measurements.md) section 8).
 
-## 2. A patchable controller: drive the negotiation
+## 2. A patchable controller: the negotiation, done on a Raspberry Pi 4B
+
+**Result (2026-12-01).** Yes, the link-manager exchange can be driven from non-Apple silicon.
+A Raspberry Pi 4B did it from standard Linux, and AirPods 5 accepted the setup PDU in every
+session kind tried before the link stopped at the radio. How, with every number, is at the end
+of this section and in [pi-bcm4345c0-lmp.md](pi-bcm4345c0-lmp.md). What a rerun can still add:
+other earbuds (AirPods Pro 2 USB-C above all), the refusal reasons a deliberately wrong proposal
+draws, and the earbuds' replies as seen from a controller that monitors LMP on Android.
+
+The method, as it was written before the result, follows; it is still the way to reproduce or
+extend it.
 
 **The question.** Can the link-manager exchange of protocol.md section 5 be driven from
 non-Apple silicon, and what do the earbuds answer when it is? The exchange needs **no key and no
@@ -148,7 +176,7 @@ be injecting half-blind, with only the mode-change vendor event of section 6.0 c
 HCI. And that project notes Broadcom disabled `Write_RAM` on chips from about 2020, so newer
 silicon is worse for this, not better.
 
-**Update: measured from Linux on Raspberry Pi 4B (`BCM4345C0`, `0x6119` build `0382`).** Stock
+**How it was done: Raspberry Pi 4B from Linux (`BCM4345C0`, `0x6119` build `0382`).** Stock
 `0382` still accepts `Write_RAM` and exposes both `VSC_SendLmpPdu` (`0xFC58`) and 63-byte BlueZ
 `vendor_diag` LMP traces; redirecting its descriptor selector at `[0x0020256c]` to unused Patch
 Code SRAM (`0x000dc8d8`) lets an unrooted-flash Pi 4B send and record `0x73`, `0x74` and `0x7B`
