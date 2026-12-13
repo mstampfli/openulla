@@ -1,6 +1,6 @@
 # Classic setup on Vision Pro M5 24M372 and AirPods 5 9B47
 
-Offline replay connects the two controller images across the mode-0 setup transaction. The M5 transmitter generates the four bytes at offsets 1–4 of LMP `0x73` in software on its ordinary path. The earbud uses the received word in a 48-bit controller template. These observations extend [the setup request description](protocol.md#51-opcode-0x73-the-setup-request) to the two builds below. [Issue #5](https://github.com/mstampfli/openulla/issues/5) records the physical Pi and AX200 tests, which reached the earlier AAP acknowledgement.
+Offline replay connects the two controller images across the mode-0 setup transaction. The M5 transmitter generates the four bytes at offsets 1–4 of LMP `0x73` in software on its ordinary path. The earbud uses the received word in a 48-bit controller template. These observations extend [the setup request description](protocol.md#51-opcode-0x73-the-setup-request) to the two builds below. [Issue #5](https://github.com/mstampfli/openulla/issues/5) records the earlier stock Pi and AX200 tests, and [pi-bcm4345c0-lmp.md](pi-bcm4345c0-lmp.md) records the subsequent over-the-air `0x7B`, `0x73 → 07 73` and `0x74` exchanges from a RAM-patched Pi 4B together with the State-0 five-descriptor DMA and hop-matrix model.
 
 ## Source material
 

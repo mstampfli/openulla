@@ -466,6 +466,12 @@ link keys and other people's device addresses.
 - `docs/testing.md`: what is left to test and who can test it - what an Apple
   host can settle, what a patchable controller can, what each outcome would
   mean, and what is parked waiting on hardware rather than on analysis.
+- `docs/airpods5-classic-replay.md`: build-specific offline setup-word and
+  transaction replay across Vision Pro M5 `24M372` and AirPods 5 `9B47`.
+- `docs/pi-bcm4345c0-lmp.md`: reversible `BCM4345C0` (`0382` to `0384`/`0385`)
+  RAM descriptor extension on Raspberry Pi 4B, live over-the-air `0x7B`,
+  `0x73 -> 07 73` and `0x74` exchanges with AirPods 5, and the Classic State-0
+  DMA and hop-matrix model.
 - `docs/fcc/README.md`: index of the FCC exhibits used for the AirPods Pro 2
   USB-C left earbud (BCG-A3047) and the Apple Vision Pro (BCGA2117). The
   exhibits are not redistributed here; `tools/fetch_fcc.sh` downloads them
@@ -550,6 +556,20 @@ link keys and other people's device addresses.
   the firmware's own table while its refusal policy is the simulator's own
   invention and says nothing about the earbuds. **Not yet run against
   hardware.**
+- `tools/inspect_pi_lmp.py`: reads Broadcom/Cypress 63-byte LMP vendor
+  diagnostics from a BlueZ monitor `btsnoop`, including hardware TX lengths,
+  `0385` stamped RX header lengths, cross-TID `07 73` replies and `0x7B/0x1C`
+  range cycles.
+- `tools/pi_bcm4345c0_patch.py`: builds the reversible `0384` and `0385`
+  `BCM4345C0` HCD images locally from a SHA-256-checked Raspberry Pi 4B stock
+  `0382` HCD (C sources in `tools/bcm4345c0_patch/`, no firmware in git).
+- `tools/pi_ulla_session.py`: stages a patched HCD in `/run` via
+  `firmware_class.path`, drives `0x7B`, `0x73` and live-clock `0x74` over
+  `VSC 0xFC58` and AAP service 4, and restores stock `0382`.
+- `tools/vision_setup_word.py`, `tools/verify_vision_setup_word.py` and
+  `tools/vision_classic_baseband.py`: standard-library generators and optional
+  Unicorn checker for the `24M372` / `9B47` Classic `0x73` setup word, State-0
+  DMA header, 32-byte auxiliary block and 4x4 hop-selection PRNG.
 
 ## Reproducing
 

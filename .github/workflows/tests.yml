@@ -33,3 +33,35 @@ jobs:
           python tools/verify_claims.py --help
           python tools/ulla_sink.py --help
           python tools/capture_decode.py --help
+
+  # Kept separate so pytest stays dependency-free: rebuilds both BCM4345C0 Thumb-2 patch blobs
+  # from tools/bcm4345c0_patch/ with a pinned Zig release and compares against the embedded hex.
+  patch-blobs:
+    runs-on: ubuntu-latest
+    env:
+      ZIG_VERSION: "0.13.0"
+      ZIG_SHA256: "d45312e61ebcc48032b77bc4cf7fd6915c11fa16e4aad116b66c9468211230ea"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/zig
+          key: zig-linux-x86_64-${{ env.ZIG_VERSION }}-${{ env.ZIG_SHA256 }}
+      - name: fetch and verify pinned zig
+        run: |
+          mkdir -p ~/.cache/zig
+          TARBALL=~/.cache/zig/zig-linux-x86_64-${ZIG_VERSION}.tar.xz
+          if [ ! -f "$TARBALL" ]; then
+            curl -fsSL --retry 3 -o "$TARBALL.tmp" \
+              "https://ziglang.org/download/${ZIG_VERSION}/zig-linux-x86_64-${ZIG_VERSION}.tar.xz"
+            mv "$TARBALL.tmp" "$TARBALL"
+          fi
+          echo "${ZIG_SHA256}  ${TARBALL}" | sha256sum -c -
+          tar -xJf "$TARBALL" -C "$RUNNER_TEMP"
+      - name: embedded patch blobs match C sources
+        run: |
+          python tools/pi_bcm4345c0_patch.py --check-embedded \
+            --compile-with "$RUNNER_TEMP/zig-linux-x86_64-${ZIG_VERSION}/zig"

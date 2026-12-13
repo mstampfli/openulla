@@ -1,0 +1,1655 @@
+{
+  "earbuds": "AirPods 5, product ID 0x2030 (AirPods3,8 / b868map, firmware 9B47), one bonded pair",
+  "host": "Raspberry Pi 4B onboard BCM4345C0 (LMP subversion 0x6119, stock build 0382 patched in RAM to 0384 / 0385)",
+  "stock_hcd_sha256": "51c45e77ddad91a19e96dc8fb75295b2087c279940df2634b23baf71b6dea42c",
+  "patched_hcd_sha256": {
+    "0384": "d8a593cd4c7047b16f7db11f538d928a35d733d6a7f9744520573c11a58d8571",
+    "0385": "e84fcfeb76c6292761dfecc589f9051482d8eb29bffce41a36a5004c6a636589"
+  },
+  "time_unit": "microseconds from first btsnoop record",
+  "frame_origin": 1,
+  "band_range_variants_across_9_complete_0385_queries": {
+    "variant_A_7_sessions": [
+      {
+        "band": 0,
+        "start": 2,
+        "length": 2
+      },
+      {
+        "band": 1,
+        "start": 10,
+        "length": 10
+      },
+      {
+        "band": 2,
+        "start": 10,
+        "length": 10
+      },
+      {
+        "band": 4,
+        "start": 30,
+        "length": 0
+      },
+      {
+        "band": 7,
+        "start": 0,
+        "length": 10
+      }
+    ],
+    "variant_B_2_sessions": [
+      {
+        "band": 0,
+        "start": 2,
+        "length": 4
+      },
+      {
+        "band": 1,
+        "start": 7,
+        "length": 5
+      },
+      {
+        "band": 2,
+        "start": 6,
+        "length": 6
+      },
+      {
+        "band": 4,
+        "start": 28,
+        "length": 0
+      },
+      {
+        "band": 7,
+        "start": 0,
+        "length": 5
+      }
+    ],
+    "closing_allowed_band_mask": "0x05"
+  },
+  "runs": [
+    {
+      "condition": "0384 Classic mode-0 setup accepted and 0x74 scheduled",
+      "controller_build": "0384",
+      "sha256": "1ef4dc36357a740afc12795bbb977c37ca8777ed3a4466314727ea3e56181991",
+      "bytes": 11297,
+      "records": 207,
+      "attributed_lmp_counts": {
+        "local_tx": 20,
+        "peer_rx_at_local": 16
+      },
+      "milestones": [
+        {
+          "frame": 61,
+          "t_us": 7230046,
+          "kind": "acl_connected"
+        },
+        {
+          "frame": 170,
+          "t_us": 8493690,
+          "kind": "aap_open_reply",
+          "status": 0
+        },
+        {
+          "frame": 176,
+          "t_us": 10302182,
+          "kind": "aap_0x0036",
+          "direction": "local_tx",
+          "sdu": "04 00 04 00 36 00 00"
+        },
+        {
+          "frame": 177,
+          "t_us": 10337447,
+          "kind": "aap_0x0052",
+          "direction": "peer_rx",
+          "sdu": "04 00 04 00 52 00 03 00 02 01 00"
+        },
+        {
+          "frame": 179,
+          "t_us": 10721208,
+          "kind": "aap_0x0037",
+          "direction": "peer_rx",
+          "sdu": "04 00 04 00 37 00 00 00 00 00"
+        },
+        {
+          "frame": 182,
+          "t_us": 10724183,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 9,
+          "pdu": "e6 26 0d 44 af 96 00 03 01"
+        },
+        {
+          "frame": 184,
+          "t_us": 10727279,
+          "kind": "lmp_0x73",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 9,
+          "pdu": "e6 26 0d 44 af 96 00 03 01"
+        },
+        {
+          "frame": 185,
+          "t_us": 10801499,
+          "kind": "lmp_0x03",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 2,
+          "pdu": "07 73"
+        },
+        {
+          "frame": 188,
+          "t_us": 10803578,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 7,
+          "pdu": "e8 eb 0a 07 00 45 00"
+        },
+        {
+          "frame": 190,
+          "t_us": 10806030,
+          "kind": "lmp_0x74",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 7,
+          "pdu": "e8 eb 0a 07 00 45 00"
+        },
+        {
+          "frame": 191,
+          "t_us": 20805876,
+          "kind": "aap_0x003c",
+          "direction": "local_tx",
+          "sdu": "04 00 04 00 3c 00 00 00 00 00"
+        },
+        {
+          "frame": 198,
+          "t_us": 25529160,
+          "kind": "lmp_0x07",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 2,
+          "pdu": "0e 13"
+        },
+        {
+          "frame": 201,
+          "t_us": 25529465,
+          "kind": "acl_disconnected",
+          "reason": "0x16"
+        }
+      ]
+    },
+    {
+      "condition": "0384 Classic mode-0 setup accepted, control omitting 0x74",
+      "controller_build": "0384",
+      "sha256": "60c04a61ea2c0051bf5e93ad807165e5a17b62359deb7d986066126bb6b16a79",
+      "bytes": 11142,
+      "records": 208,
+      "attributed_lmp_counts": {
+        "local_tx": 21,
+        "peer_rx_at_local": 16
+      },
+      "milestones": [
+        {
+          "frame": 61,
+          "t_us": 8576260,
+          "kind": "acl_connected"
+        },
+        {
+          "frame": 168,
+          "t_us": 8856153,
+          "kind": "aap_open_reply",
+          "status": 0
+        },
+        {
+          "frame": 176,
+          "t_us": 10678263,
+          "kind": "aap_0x0036",
+          "direction": "local_tx",
+          "sdu": "04 00 04 00 36 00 00"
+        },
+        {
+          "frame": 177,
+          "t_us": 10713658,
+          "kind": "aap_0x0052",
+          "direction": "peer_rx",
+          "sdu": "04 00 04 00 52 00 03 00 02 01 00"
+        },
+        {
+          "frame": 178,
+          "t_us": 10886153,
+          "kind": "aap_0x0037",
+          "direction": "peer_rx",
+          "sdu": "04 00 04 00 37 00 00 00 00 00"
+        },
+        {
+          "frame": 181,
+          "t_us": 10889079,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 9,
+          "pdu": "e6 26 0d 44 af 96 00 03 01"
+        },
+        {
+          "frame": 183,
+          "t_us": 10892239,
+          "kind": "lmp_0x73",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 9,
+          "pdu": "e6 26 0d 44 af 96 00 03 01"
+        },
+        {
+          "frame": 185,
+          "t_us": 10966463,
+          "kind": "lmp_0x03",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 2,
+          "pdu": "07 73"
+        },
+        {
+          "frame": 190,
+          "t_us": 20273329,
+          "kind": "aap_0x003c",
+          "direction": "local_tx",
+          "sdu": "04 00 04 00 3c 00 00 00 00 00"
+        },
+        {
+          "frame": 200,
+          "t_us": 24887816,
+          "kind": "lmp_0x07",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 2,
+          "pdu": "0e 13"
+        },
+        {
+          "frame": 202,
+          "t_us": 24888093,
+          "kind": "acl_disconnected",
+          "reason": "0x16"
+        }
+      ]
+    },
+    {
+      "condition": "0384 feature exchange, Lite mode-1 setup accepted and 0x74 scheduled",
+      "controller_build": "0384",
+      "sha256": "da9fcd51ed151771b4fad44776701401101fde13f037661d8bc99311db57afb4",
+      "bytes": 11655,
+      "records": 218,
+      "attributed_lmp_counts": {
+        "local_tx": 24,
+        "peer_rx_at_local": 16
+      },
+      "milestones": [
+        {
+          "frame": 61,
+          "t_us": 8369544,
+          "kind": "acl_connected"
+        },
+        {
+          "frame": 135,
+          "t_us": 8677071,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 6,
+          "pdu": "f6 0a 20 00 00 00"
+        },
+        {
+          "frame": 137,
+          "t_us": 8679197,
+          "kind": "lmp_0x7b_0x0a",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 6,
+          "length_source": "tx_item_29",
+          "pdu": "f6 0a 20 00 00 00"
+        },
+        {
+          "frame": 138,
+          "t_us": 8680895,
+          "kind": "lmp_0x7b_0x0b",
+          "direction": "peer_rx",
+          "tid": 0,
+          "length": 6,
+          "length_source": "fixed_or_untagged",
+          "pdu": "f6 0b f6 16 00 c0"
+        },
+        {
+          "frame": 139,
+          "t_us": 8758739,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 6,
+          "pdu": "f7 0a 20 00 00 00"
+        },
+        {
+          "frame": 141,
+          "t_us": 8761696,
+          "kind": "lmp_0x7b_0x0a",
+          "direction": "local_tx",
+          "tid": 1,
+          "length": 6,
+          "length_source": "tx_item_29",
+          "pdu": "f7 0a 20 00 00 00"
+        },
+        {
+          "frame": 145,
+          "t_us": 8840362,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 3,
+          "pdu": "f6 17 05"
+        },
+        {
+          "frame": 147,
+          "t_us": 8841704,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 8,
+          "pdu": "f6 1c 00 00 04 02 00 03"
+        },
+        {
+          "frame": 149,
+          "t_us": 8844224,
+          "kind": "lmp_0x7b_0x17",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 3,
+          "length_source": "tx_item_29",
+          "pdu": "f6 17 05"
+        },
+        {
+          "frame": 150,
+          "t_us": 8845447,
+          "kind": "lmp_0x7b_0x1c",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 8,
+          "length_source": "tx_item_29",
+          "pdu": "f6 1c 00 00 04 02 00 03"
+        },
+        {
+          "frame": 182,
+          "t_us": 9194414,
+          "kind": "aap_open_reply",
+          "status": 0
+        },
+        {
+          "frame": 187,
+          "t_us": 10996329,
+          "kind": "aap_0x0036",
+          "direction": "local_tx",
+          "sdu": "04 00 04 00 36 00 01"
+        },
+        {
+          "frame": 189,
+          "t_us": 11236918,
+          "kind": "aap_0x0037",
+          "direction": "peer_rx",
+          "sdu": "04 00 04 00 37 00 00 00 00 00"
+        },
+        {
+          "frame": 192,
+          "t_us": 11239862,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 9,
+          "pdu": "e6 26 0d 44 af 96 00 03 01"
+        },
+        {
+          "frame": 194,
+          "t_us": 11242994,
+          "kind": "lmp_0x73",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 9,
+          "pdu": "e6 26 0d 44 af 96 00 03 01"
+        },
+        {
+          "frame": 195,
+          "t_us": 11317215,
+          "kind": "lmp_0x03",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 2,
+          "pdu": "07 73"
+        },
+        {
+          "frame": 198,
+          "t_us": 11319147,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 7,
+          "pdu": "e8 2b 03 0c 00 45 00"
+        },
+        {
+          "frame": 200,
+          "t_us": 11321746,
+          "kind": "lmp_0x74",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 7,
+          "pdu": "e8 2b 03 0c 00 45 00"
+        },
+        {
+          "frame": 201,
+          "t_us": 19321839,
+          "kind": "aap_0x003c",
+          "direction": "local_tx",
+          "sdu": "04 00 04 00 3c 00 00 00 00 00"
+        },
+        {
+          "frame": 209,
+          "t_us": 23918510,
+          "kind": "lmp_0x07",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 2,
+          "pdu": "0e 13"
+        },
+        {
+          "frame": 212,
+          "t_us": 23918819,
+          "kind": "acl_disconnected",
+          "reason": "0x16"
+        }
+      ]
+    },
+    {
+      "condition": "0384 5 GHz-only mask 0x06 before regulatory row -> peer detach 0x90",
+      "controller_build": "0384",
+      "sha256": "2928f2061859bca6cf97c6501820326c623576d770e40d690f5e5bd320784dbc",
+      "bytes": 7486,
+      "records": 125,
+      "attributed_lmp_counts": {
+        "local_tx": 19,
+        "peer_rx_at_local": 17
+      },
+      "milestones": [
+        {
+          "frame": 28,
+          "t_us": 252876,
+          "kind": "acl_connected"
+        },
+        {
+          "frame": 102,
+          "t_us": 382492,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 6,
+          "pdu": "f6 0a 20 00 00 00"
+        },
+        {
+          "frame": 105,
+          "t_us": 386303,
+          "kind": "lmp_0x7b_0x0a",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 6,
+          "length_source": "tx_item_29",
+          "pdu": "f6 0a 20 00 00 00"
+        },
+        {
+          "frame": 106,
+          "t_us": 388019,
+          "kind": "lmp_0x7b_0x0b",
+          "direction": "peer_rx",
+          "tid": 0,
+          "length": 6,
+          "length_source": "fixed_or_untagged",
+          "pdu": "f6 0b f6 16 00 c0"
+        },
+        {
+          "frame": 107,
+          "t_us": 393139,
+          "kind": "lmp_0x7b_0x1a",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 13,
+          "length_source": "fixed_or_untagged",
+          "pdu": "f7 1a 00 55 55 d5 57 55 55 55 55 55 55"
+        },
+        {
+          "frame": 108,
+          "t_us": 395053,
+          "kind": "lmp_0x04",
+          "direction": "local_tx",
+          "tid": 1,
+          "length": 3,
+          "pdu": "09 7b 19"
+        },
+        {
+          "frame": 109,
+          "t_us": 463716,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 6,
+          "pdu": "f7 0a 20 00 00 00"
+        },
+        {
+          "frame": 111,
+          "t_us": 466303,
+          "kind": "lmp_0x7b_0x0a",
+          "direction": "local_tx",
+          "tid": 1,
+          "length": 6,
+          "length_source": "tx_item_29",
+          "pdu": "f7 0a 20 00 00 00"
+        },
+        {
+          "frame": 114,
+          "t_us": 544511,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 3,
+          "pdu": "f6 17 06"
+        },
+        {
+          "frame": 116,
+          "t_us": 550058,
+          "kind": "lmp_0x7b_0x17",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 3,
+          "length_source": "tx_item_29",
+          "pdu": "f6 17 06"
+        },
+        {
+          "frame": 117,
+          "t_us": 564283,
+          "kind": "lmp_0x07",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 2,
+          "pdu": "0f 90"
+        },
+        {
+          "frame": 121,
+          "t_us": 715332,
+          "kind": "acl_disconnected",
+          "reason": "0x90"
+        }
+      ]
+    },
+    {
+      "condition": "0384 volunteered 0x7b/0x1a channel classification -> local 09 7b 19 refusal",
+      "controller_build": "0384",
+      "sha256": "328410390cc035fb1ff721b53fb01db36ce7591c42d675a32c95b383fc6e9e47",
+      "bytes": 7324,
+      "records": 123,
+      "attributed_lmp_counts": {
+        "local_tx": 19,
+        "peer_rx_at_local": 16
+      },
+      "milestones": [
+        {
+          "frame": 27,
+          "t_us": 3835315,
+          "kind": "acl_connected"
+        },
+        {
+          "frame": 100,
+          "t_us": 3931134,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 6,
+          "pdu": "f6 0a 20 00 00 00"
+        },
+        {
+          "frame": 103,
+          "t_us": 3933741,
+          "kind": "lmp_0x7b_0x0a",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 6,
+          "length_source": "tx_item_29",
+          "pdu": "f6 0a 20 00 00 00"
+        },
+        {
+          "frame": 104,
+          "t_us": 3936704,
+          "kind": "lmp_0x7b_0x0b",
+          "direction": "peer_rx",
+          "tid": 0,
+          "length": 6,
+          "length_source": "fixed_or_untagged",
+          "pdu": "f6 0b f6 16 00 c0"
+        },
+        {
+          "frame": 105,
+          "t_us": 3994221,
+          "kind": "lmp_0x7b_0x1a",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 13,
+          "length_source": "fixed_or_untagged",
+          "pdu": "f7 1a 00 55 55 d5 57 55 55 55 55 55 55"
+        },
+        {
+          "frame": 106,
+          "t_us": 3996241,
+          "kind": "lmp_0x04",
+          "direction": "local_tx",
+          "tid": 1,
+          "length": 3,
+          "pdu": "09 7b 19"
+        },
+        {
+          "frame": 107,
+          "t_us": 4012402,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 6,
+          "pdu": "f7 0a 20 00 00 00"
+        },
+        {
+          "frame": 109,
+          "t_us": 4014993,
+          "kind": "lmp_0x7b_0x0a",
+          "direction": "local_tx",
+          "tid": 1,
+          "length": 6,
+          "length_source": "tx_item_29",
+          "pdu": "f7 0a 20 00 00 00"
+        },
+        {
+          "frame": 111,
+          "t_us": 4093339,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 3,
+          "pdu": "f6 17 02"
+        },
+        {
+          "frame": 113,
+          "t_us": 4094623,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 8,
+          "pdu": "f6 1c 00 00 04 01 00 05"
+        },
+        {
+          "frame": 115,
+          "t_us": 4096295,
+          "kind": "lmp_0x7b_0x17",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 3,
+          "length_source": "tx_item_29",
+          "pdu": "f6 17 02"
+        },
+        {
+          "frame": 116,
+          "t_us": 4098790,
+          "kind": "lmp_0x7b_0x1c",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 8,
+          "length_source": "tx_item_29",
+          "pdu": "f6 1c 00 00 04 01 00 05"
+        },
+        {
+          "frame": 117,
+          "t_us": 4099259,
+          "kind": "lmp_0x07",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 2,
+          "pdu": "0f 90"
+        },
+        {
+          "frame": 120,
+          "t_us": 4250280,
+          "kind": "acl_disconnected",
+          "reason": "0x90"
+        }
+      ]
+    },
+    {
+      "condition": "0385 regulatory row, 5-triple 0x7b/0x1c reply, 2.4 GHz Classic 0x73 accepted and 0x74",
+      "controller_build": "0385",
+      "sha256": "97c28682e6ca266d43554a0fe21af1d869c8439dac8026bbd92f3c0a14e736f0",
+      "bytes": 20249,
+      "records": 361,
+      "attributed_lmp_counts": {
+        "local_tx": 26,
+        "peer_rx_at_local": 23
+      },
+      "milestones": [
+        {
+          "frame": 27,
+          "t_us": 3650996,
+          "kind": "acl_connected"
+        },
+        {
+          "frame": 125,
+          "t_us": 4254015,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 6,
+          "pdu": "f6 0a 20 00 00 00"
+        },
+        {
+          "frame": 128,
+          "t_us": 4303246,
+          "kind": "lmp_0x7b_0x0a",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 6,
+          "length_source": "tx_item_29",
+          "pdu": "f6 0a 20 00 00 00"
+        },
+        {
+          "frame": 131,
+          "t_us": 4304956,
+          "kind": "lmp_0x7b_0x0b",
+          "direction": "peer_rx",
+          "tid": 0,
+          "length": 6,
+          "length_source": "rx_header_0xd5",
+          "pdu": "f6 0b f6 16 00 c0"
+        },
+        {
+          "frame": 170,
+          "t_us": 4767336,
+          "kind": "aap_open_reply",
+          "status": 0
+        },
+        {
+          "frame": 274,
+          "t_us": 6366998,
+          "kind": "aap_0x0029",
+          "direction": "local_tx",
+          "sdu": "04 00 04 00 29 00 06 ff 02 ff ff ff ff ff"
+        },
+        {
+          "frame": 275,
+          "t_us": 6402467,
+          "kind": "lmp_0x7b_0x17",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 3,
+          "length_source": "rx_header_0xd5",
+          "pdu": "f7 17 05"
+        },
+        {
+          "frame": 276,
+          "t_us": 6406203,
+          "kind": "lmp_0x7b_0x1a",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 13,
+          "length_source": "rx_header_0xd5",
+          "pdu": "f7 1a 00 57 55 d5 57 55 55 55 55 55 f5"
+        },
+        {
+          "frame": 277,
+          "t_us": 6528452,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 13,
+          "pdu": "f6 15 20 5b 00 21 01 00 2f 04 00 12 01"
+        },
+        {
+          "frame": 280,
+          "t_us": 6557016,
+          "kind": "lmp_0x7b_0x15",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 13,
+          "length_source": "tx_item_29",
+          "pdu": "f6 15 20 5b 00 21 01 00 2f 04 00 12 01"
+        },
+        {
+          "frame": 281,
+          "t_us": 6558716,
+          "kind": "lmp_0x7b_0x16",
+          "direction": "peer_rx",
+          "tid": 0,
+          "length": 13,
+          "length_source": "rx_header_0xd5",
+          "pdu": "f6 16 20 5b 00 21 01 00 2f 04 00 12 01"
+        },
+        {
+          "frame": 282,
+          "t_us": 6560008,
+          "kind": "lmp_0x7b_0x1c",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 17,
+          "length_source": "rx_header_0xd5",
+          "pdu": "f7 1c 00 02 02 01 0a 0a 02 0a 0a 04 1e 00 07 00 0a"
+        },
+        {
+          "frame": 283,
+          "t_us": 6561216,
+          "kind": "lmp_0x7b_0x17",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 3,
+          "length_source": "rx_header_0xd5",
+          "pdu": "f7 17 05"
+        },
+        {
+          "frame": 284,
+          "t_us": 6570541,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 3,
+          "pdu": "f6 17 01"
+        },
+        {
+          "frame": 286,
+          "t_us": 6571814,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 8,
+          "pdu": "f6 1c 00 02 02 02 0a 0a"
+        },
+        {
+          "frame": 288,
+          "t_us": 6589547,
+          "kind": "lmp_0x7b_0x17",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 3,
+          "length_source": "tx_item_29",
+          "pdu": "f6 17 01"
+        },
+        {
+          "frame": 289,
+          "t_us": 6590767,
+          "kind": "lmp_0x7b_0x1c",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 8,
+          "length_source": "tx_item_29",
+          "pdu": "f6 1c 00 02 02 02 0a 0a"
+        },
+        {
+          "frame": 297,
+          "t_us": 6646307,
+          "kind": "aap_0x0036",
+          "direction": "local_tx",
+          "sdu": "04 00 04 00 36 00 00"
+        },
+        {
+          "frame": 298,
+          "t_us": 6688427,
+          "kind": "aap_0x0052",
+          "direction": "peer_rx",
+          "sdu": "04 00 04 00 52 00 03 00 02 01 00"
+        },
+        {
+          "frame": 302,
+          "t_us": 7277196,
+          "kind": "aap_0x0037",
+          "direction": "peer_rx",
+          "sdu": "04 00 04 00 37 00 00 00 00 00"
+        },
+        {
+          "frame": 307,
+          "t_us": 7349666,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 9,
+          "pdu": "e6 26 0d 44 af 96 00 03 01"
+        },
+        {
+          "frame": 309,
+          "t_us": 7357033,
+          "kind": "lmp_0x73",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 9,
+          "pdu": "e6 26 0d 44 af 96 00 03 01"
+        },
+        {
+          "frame": 311,
+          "t_us": 7439985,
+          "kind": "lmp_0x03",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 2,
+          "pdu": "07 73"
+        },
+        {
+          "frame": 324,
+          "t_us": 7445447,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 7,
+          "pdu": "e8 27 20 00 00 45 00"
+        },
+        {
+          "frame": 326,
+          "t_us": 7448290,
+          "kind": "lmp_0x74",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 7,
+          "pdu": "e8 27 20 00 00 45 00"
+        },
+        {
+          "frame": 341,
+          "t_us": 15517056,
+          "kind": "aap_0x003c",
+          "direction": "local_tx",
+          "sdu": "04 00 04 00 3c 00 00 00 00 00"
+        },
+        {
+          "frame": 351,
+          "t_us": 20335138,
+          "kind": "lmp_0x07",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 2,
+          "pdu": "0e 13"
+        },
+        {
+          "frame": 354,
+          "t_us": 20335442,
+          "kind": "acl_disconnected",
+          "reason": "0x16"
+        }
+      ]
+    },
+    {
+      "condition": "0385 two volunteered 0x7b/0x1a maps admitted without refusal, 2.4 GHz Classic 0x73 and 0x74",
+      "controller_build": "0385",
+      "sha256": "f696b75db6cdf5410f337ff2a2b9f0c794e420f3bada538015c0f87cab2cea1c",
+      "bytes": 31238,
+      "records": 594,
+      "attributed_lmp_counts": {
+        "local_tx": 41,
+        "peer_rx_at_local": 39
+      },
+      "milestones": [
+        {
+          "frame": 17,
+          "t_us": 66037,
+          "kind": "acl_connected"
+        },
+        {
+          "frame": 150,
+          "t_us": 364012,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 6,
+          "pdu": "f6 0a 20 00 00 00"
+        },
+        {
+          "frame": 152,
+          "t_us": 370782,
+          "kind": "lmp_0x7b_0x0a",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 6,
+          "length_source": "tx_item_29",
+          "pdu": "f6 0a 20 00 00 00"
+        },
+        {
+          "frame": 155,
+          "t_us": 372480,
+          "kind": "lmp_0x7b_0x0b",
+          "direction": "peer_rx",
+          "tid": 0,
+          "length": 6,
+          "length_source": "rx_header_0xd5",
+          "pdu": "f6 0b f6 16 00 c0"
+        },
+        {
+          "frame": 194,
+          "t_us": 507264,
+          "kind": "aap_open_reply",
+          "status": 0
+        },
+        {
+          "frame": 250,
+          "t_us": 1227486,
+          "kind": "lmp_0x7b_0x1a",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 13,
+          "length_source": "rx_header_0xd5",
+          "pdu": "f7 1a 00 55 55 d5 57 55 55 55 55 55 55"
+        },
+        {
+          "frame": 251,
+          "t_us": 2460538,
+          "kind": "aap_0x0029",
+          "direction": "local_tx",
+          "sdu": "04 00 04 00 29 00 06 ff 02 ff ff ff ff ff"
+        },
+        {
+          "frame": 252,
+          "t_us": 2474993,
+          "kind": "lmp_0x7b_0x17",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 3,
+          "length_source": "rx_header_0xd5",
+          "pdu": "f7 17 05"
+        },
+        {
+          "frame": 253,
+          "t_us": 2503743,
+          "kind": "lmp_0x7b_0x1a",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 13,
+          "length_source": "rx_header_0xd5",
+          "pdu": "f7 1a 00 55 55 d5 d7 7f 55 55 55 55 55"
+        },
+        {
+          "frame": 254,
+          "t_us": 2621170,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 13,
+          "pdu": "f6 15 20 5b 00 21 01 00 2f 04 00 12 01"
+        },
+        {
+          "frame": 256,
+          "t_us": 2645783,
+          "kind": "lmp_0x7b_0x15",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 13,
+          "length_source": "tx_item_29",
+          "pdu": "f6 15 20 5b 00 21 01 00 2f 04 00 12 01"
+        },
+        {
+          "frame": 257,
+          "t_us": 2648735,
+          "kind": "lmp_0x7b_0x16",
+          "direction": "peer_rx",
+          "tid": 0,
+          "length": 13,
+          "length_source": "rx_header_0xd5",
+          "pdu": "f6 16 20 5b 00 21 01 00 2f 04 00 12 01"
+        },
+        {
+          "frame": 258,
+          "t_us": 2650028,
+          "kind": "lmp_0x7b_0x1c",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 17,
+          "length_source": "rx_header_0xd5",
+          "pdu": "f7 1c 00 02 02 01 0a 0a 02 0a 0a 04 1e 00 07 00 0a"
+        },
+        {
+          "frame": 259,
+          "t_us": 2651237,
+          "kind": "lmp_0x7b_0x17",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 3,
+          "length_source": "rx_header_0xd5",
+          "pdu": "f7 17 05"
+        },
+        {
+          "frame": 260,
+          "t_us": 2652267,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 3,
+          "pdu": "f6 17 01"
+        },
+        {
+          "frame": 262,
+          "t_us": 2653170,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 8,
+          "pdu": "f6 1c 00 02 02 02 0a 0a"
+        },
+        {
+          "frame": 264,
+          "t_us": 2654576,
+          "kind": "lmp_0x7b_0x17",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 3,
+          "length_source": "tx_item_29",
+          "pdu": "f6 17 01"
+        },
+        {
+          "frame": 265,
+          "t_us": 2655786,
+          "kind": "lmp_0x7b_0x1c",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 8,
+          "length_source": "tx_item_29",
+          "pdu": "f6 1c 00 02 02 02 0a 0a"
+        },
+        {
+          "frame": 275,
+          "t_us": 2692425,
+          "kind": "aap_0x0036",
+          "direction": "local_tx",
+          "sdu": "04 00 04 00 36 00 00"
+        },
+        {
+          "frame": 277,
+          "t_us": 2997221,
+          "kind": "aap_0x0037",
+          "direction": "peer_rx",
+          "sdu": "04 00 04 00 37 00 00 00 00 00"
+        },
+        {
+          "frame": 282,
+          "t_us": 3052109,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 9,
+          "pdu": "e6 26 0d 44 af 96 00 03 01"
+        },
+        {
+          "frame": 284,
+          "t_us": 3070794,
+          "kind": "lmp_0x73",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 9,
+          "pdu": "e6 26 0d 44 af 96 00 03 01"
+        },
+        {
+          "frame": 285,
+          "t_us": 3130013,
+          "kind": "lmp_0x03",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 2,
+          "pdu": "07 73"
+        },
+        {
+          "frame": 298,
+          "t_us": 3134761,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 7,
+          "pdu": "e8 a6 12 00 00 45 00"
+        },
+        {
+          "frame": 300,
+          "t_us": 3137052,
+          "kind": "lmp_0x74",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 7,
+          "pdu": "e8 a6 12 00 00 45 00"
+        },
+        {
+          "frame": 316,
+          "t_us": 11556624,
+          "kind": "aap_0x003c",
+          "direction": "local_tx",
+          "sdu": "04 00 04 00 3c 00 00 00 00 00"
+        },
+        {
+          "frame": 325,
+          "t_us": 16302647,
+          "kind": "lmp_0x07",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 2,
+          "pdu": "0e 13"
+        },
+        {
+          "frame": 328,
+          "t_us": 16302956,
+          "kind": "acl_disconnected",
+          "reason": "0x16"
+        },
+        {
+          "frame": 357,
+          "t_us": 16541435,
+          "kind": "acl_connected"
+        }
+      ]
+    },
+    {
+      "condition": "0385 U-NII-3-only proposal (mask 0x04, 5775 MHz) accepted with 07 73 and 0x74",
+      "controller_build": "0385",
+      "sha256": "2c6b1d695bd06a97f3ab1bb711f20c2283887bfddeb5d13c4b5642376185166a",
+      "bytes": 20110,
+      "records": 353,
+      "attributed_lmp_counts": {
+        "local_tx": 27,
+        "peer_rx_at_local": 24
+      },
+      "milestones": [
+        {
+          "frame": 27,
+          "t_us": 3594623,
+          "kind": "acl_connected"
+        },
+        {
+          "frame": 264,
+          "t_us": 12102183,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 6,
+          "pdu": "f6 0a 20 00 00 00"
+        },
+        {
+          "frame": 266,
+          "t_us": 12104472,
+          "kind": "lmp_0x7b_0x0a",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 6,
+          "length_source": "tx_item_29",
+          "pdu": "f6 0a 20 00 00 00"
+        },
+        {
+          "frame": 267,
+          "t_us": 12106178,
+          "kind": "lmp_0x7b_0x0b",
+          "direction": "peer_rx",
+          "tid": 0,
+          "length": 6,
+          "length_source": "rx_header_0xd5",
+          "pdu": "f6 0b f6 16 00 c0"
+        },
+        {
+          "frame": 270,
+          "t_us": 12193400,
+          "kind": "aap_open_reply",
+          "status": 0
+        },
+        {
+          "frame": 294,
+          "t_us": 14199808,
+          "kind": "aap_0x0029",
+          "direction": "local_tx",
+          "sdu": "04 00 04 00 29 00 06 ff 02 ff ff ff ff ff"
+        },
+        {
+          "frame": 295,
+          "t_us": 14207450,
+          "kind": "lmp_0x7b_0x17",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 3,
+          "length_source": "rx_header_0xd5",
+          "pdu": "f7 17 05"
+        },
+        {
+          "frame": 297,
+          "t_us": 14360394,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 13,
+          "pdu": "f6 15 20 5b 00 21 01 00 2f 04 00 12 01"
+        },
+        {
+          "frame": 299,
+          "t_us": 14366983,
+          "kind": "lmp_0x7b_0x15",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 13,
+          "length_source": "tx_item_29",
+          "pdu": "f6 15 20 5b 00 21 01 00 2f 04 00 12 01"
+        },
+        {
+          "frame": 300,
+          "t_us": 14368691,
+          "kind": "lmp_0x7b_0x16",
+          "direction": "peer_rx",
+          "tid": 0,
+          "length": 13,
+          "length_source": "rx_header_0xd5",
+          "pdu": "f6 16 20 5b 00 21 01 00 2f 04 00 12 01"
+        },
+        {
+          "frame": 301,
+          "t_us": 14369966,
+          "kind": "lmp_0x7b_0x1c",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 17,
+          "length_source": "rx_header_0xd5",
+          "pdu": "f7 1c 00 02 02 01 0a 0a 02 0a 0a 04 1e 00 07 00 0a"
+        },
+        {
+          "frame": 302,
+          "t_us": 14371193,
+          "kind": "lmp_0x7b_0x17",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 3,
+          "length_source": "rx_header_0xd5",
+          "pdu": "f7 17 05"
+        },
+        {
+          "frame": 303,
+          "t_us": 14661400,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 3,
+          "pdu": "f6 17 04"
+        },
+        {
+          "frame": 305,
+          "t_us": 14662170,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 8,
+          "pdu": "f6 1c 00 02 02 02 0a 0a"
+        },
+        {
+          "frame": 307,
+          "t_us": 14662833,
+          "kind": "aap_0x0036",
+          "direction": "local_tx",
+          "sdu": "04 00 04 00 36 00 00"
+        },
+        {
+          "frame": 308,
+          "t_us": 14664511,
+          "kind": "lmp_0x7b_0x17",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 3,
+          "length_source": "tx_item_29",
+          "pdu": "f6 17 04"
+        },
+        {
+          "frame": 309,
+          "t_us": 14665768,
+          "kind": "lmp_0x7b_0x1c",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 8,
+          "length_source": "tx_item_29",
+          "pdu": "f6 1c 00 02 02 02 0a 0a"
+        },
+        {
+          "frame": 310,
+          "t_us": 14847173,
+          "kind": "aap_0x0037",
+          "direction": "peer_rx",
+          "sdu": "04 00 04 00 37 00 00 00 00 00"
+        },
+        {
+          "frame": 316,
+          "t_us": 14900614,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 9,
+          "pdu": "e6 26 0d 44 af 96 00 03 01"
+        },
+        {
+          "frame": 318,
+          "t_us": 14903242,
+          "kind": "lmp_0x73",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 9,
+          "pdu": "e6 26 0d 44 af 96 00 03 01"
+        },
+        {
+          "frame": 319,
+          "t_us": 14927450,
+          "kind": "lmp_0x03",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 2,
+          "pdu": "07 73"
+        },
+        {
+          "frame": 332,
+          "t_us": 14931676,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 7,
+          "pdu": "e8 e6 36 00 00 45 00"
+        },
+        {
+          "frame": 334,
+          "t_us": 14934492,
+          "kind": "lmp_0x74",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 7,
+          "pdu": "e8 e6 36 00 00 45 00"
+        },
+        {
+          "frame": 335,
+          "t_us": 21825741,
+          "kind": "aap_0x003c",
+          "direction": "local_tx",
+          "sdu": "04 00 04 00 3c 00 00 00 00 00"
+        },
+        {
+          "frame": 344,
+          "t_us": 26356273,
+          "kind": "lmp_0x07",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 2,
+          "pdu": "0e 13"
+        },
+        {
+          "frame": 347,
+          "t_us": 26356581,
+          "kind": "acl_disconnected",
+          "reason": "0x16"
+        }
+      ]
+    },
+    {
+      "condition": "0385 U-NII-3-only proposal (mask 0x04, 5825 MHz) accepted with 07 73 and 0x74",
+      "controller_build": "0385",
+      "sha256": "246ede846ec8804c7e062fd9fa056e96917f0f68e5e71001fd9961d2f078c456",
+      "bytes": 19471,
+      "records": 339,
+      "attributed_lmp_counts": {
+        "local_tx": 26,
+        "peer_rx_at_local": 23
+      },
+      "milestones": [
+        {
+          "frame": 27,
+          "t_us": 4181325,
+          "kind": "acl_connected"
+        },
+        {
+          "frame": 163,
+          "t_us": 5270313,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 6,
+          "pdu": "f6 0a 20 00 00 00"
+        },
+        {
+          "frame": 165,
+          "t_us": 5281850,
+          "kind": "lmp_0x7b_0x0a",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 6,
+          "length_source": "tx_item_29",
+          "pdu": "f6 0a 20 00 00 00"
+        },
+        {
+          "frame": 166,
+          "t_us": 5283557,
+          "kind": "lmp_0x7b_0x0b",
+          "direction": "peer_rx",
+          "tid": 0,
+          "length": 6,
+          "length_source": "rx_header_0xd5",
+          "pdu": "f6 0b f6 16 00 c0"
+        },
+        {
+          "frame": 212,
+          "t_us": 5404560,
+          "kind": "aap_open_reply",
+          "status": 0
+        },
+        {
+          "frame": 275,
+          "t_us": 7384249,
+          "kind": "aap_0x0029",
+          "direction": "local_tx",
+          "sdu": "04 00 04 00 29 00 06 ff 02 ff ff ff ff ff"
+        },
+        {
+          "frame": 276,
+          "t_us": 7391104,
+          "kind": "lmp_0x7b_0x17",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 3,
+          "length_source": "rx_header_0xd5",
+          "pdu": "f7 17 05"
+        },
+        {
+          "frame": 277,
+          "t_us": 7453597,
+          "kind": "lmp_0x7b_0x1a",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 13,
+          "length_source": "rx_header_0xd5",
+          "pdu": "f7 1a 00 57 55 d5 57 55 55 55 55 55 f5"
+        },
+        {
+          "frame": 278,
+          "t_us": 7545534,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 13,
+          "pdu": "f6 15 20 5b 00 21 01 00 2f 04 00 12 01"
+        },
+        {
+          "frame": 280,
+          "t_us": 7548145,
+          "kind": "lmp_0x7b_0x15",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 13,
+          "length_source": "tx_item_29",
+          "pdu": "f6 15 20 5b 00 21 01 00 2f 04 00 12 01"
+        },
+        {
+          "frame": 281,
+          "t_us": 7549846,
+          "kind": "lmp_0x7b_0x16",
+          "direction": "peer_rx",
+          "tid": 0,
+          "length": 13,
+          "length_source": "rx_header_0xd5",
+          "pdu": "f6 16 20 5b 00 21 01 00 2f 04 00 12 01"
+        },
+        {
+          "frame": 282,
+          "t_us": 7551140,
+          "kind": "lmp_0x7b_0x1c",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 17,
+          "length_source": "rx_header_0xd5",
+          "pdu": "f7 1c 00 02 02 01 0a 0a 02 0a 0a 04 1e 00 07 00 0a"
+        },
+        {
+          "frame": 283,
+          "t_us": 7552347,
+          "kind": "lmp_0x7b_0x17",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 3,
+          "length_source": "rx_header_0xd5",
+          "pdu": "f7 17 05"
+        },
+        {
+          "frame": 284,
+          "t_us": 7557101,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 3,
+          "pdu": "f6 17 04"
+        },
+        {
+          "frame": 286,
+          "t_us": 7558531,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 8,
+          "pdu": "f6 1c 00 02 02 02 0a 0a"
+        },
+        {
+          "frame": 288,
+          "t_us": 7559522,
+          "kind": "lmp_0x7b_0x17",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 3,
+          "length_source": "tx_item_29",
+          "pdu": "f6 17 04"
+        },
+        {
+          "frame": 289,
+          "t_us": 7560424,
+          "kind": "aap_0x0036",
+          "direction": "local_tx",
+          "sdu": "04 00 04 00 36 00 00"
+        },
+        {
+          "frame": 290,
+          "t_us": 7560666,
+          "kind": "lmp_0x7b_0x1c",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 8,
+          "length_source": "tx_item_29",
+          "pdu": "f6 1c 00 02 02 02 0a 0a"
+        },
+        {
+          "frame": 292,
+          "t_us": 7607069,
+          "kind": "aap_0x0052",
+          "direction": "peer_rx",
+          "sdu": "04 00 04 00 52 00 03 00 02 01 00"
+        },
+        {
+          "frame": 294,
+          "t_us": 7848310,
+          "kind": "aap_0x0037",
+          "direction": "peer_rx",
+          "sdu": "04 00 04 00 37 00 00 00 00 00"
+        },
+        {
+          "frame": 299,
+          "t_us": 7921446,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 9,
+          "pdu": "e6 26 0d 44 af 96 00 03 01"
+        },
+        {
+          "frame": 301,
+          "t_us": 7926897,
+          "kind": "lmp_0x73",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 9,
+          "pdu": "e6 26 0d 44 af 96 00 03 01"
+        },
+        {
+          "frame": 302,
+          "t_us": 8007355,
+          "kind": "lmp_0x03",
+          "direction": "peer_rx",
+          "tid": 1,
+          "length": 2,
+          "pdu": "07 73"
+        },
+        {
+          "frame": 315,
+          "t_us": 8012915,
+          "kind": "vsc_0xfc58",
+          "pdu_len": 7,
+          "pdu": "e8 65 21 00 00 45 00"
+        },
+        {
+          "frame": 317,
+          "t_us": 8015653,
+          "kind": "lmp_0x74",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 7,
+          "pdu": "e8 65 21 00 00 45 00"
+        },
+        {
+          "frame": 321,
+          "t_us": 15092726,
+          "kind": "aap_0x003c",
+          "direction": "local_tx",
+          "sdu": "04 00 04 00 3c 00 00 00 00 00"
+        },
+        {
+          "frame": 331,
+          "t_us": 19441188,
+          "kind": "lmp_0x07",
+          "direction": "local_tx",
+          "tid": 0,
+          "length": 2,
+          "pdu": "0e 13"
+        },
+        {
+          "frame": 333,
+          "t_us": 19441346,
+          "kind": "acl_disconnected",
+          "reason": "0x16"
+        }
+      ]
+    }
+  ]
+}

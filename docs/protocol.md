@@ -745,7 +745,10 @@ would not show up in it.
 Acceptance is the standard link-manager accepted PDU, opcode 3, carrying 0x73 [fw acib
 0x3d19c, which passes 3 to the send builder and stores the one body byte; 2 bytes on the
 wire]; rejection is the standard not-accepted PDU, opcode 4, carrying 0x73 and one reason byte
-[fw acib 0x3c934, which passes 4 and stores the pair; 3 bytes].
+[fw acib 0x3c934, which passes 4 and stores the pair; 3 bytes]. Against AirPods 5 (`9B47`) over
+the air from a Central host (`TID = 0`, `e6 ...`), the Peripheral earbud answers with `TID = 1`
+(`07 73`), setting bit 0 from its own link role rather than echoing the request's transaction id
+([pi-bcm4345c0-lmp.md](pi-bcm4345c0-lmp.md)).
 
 On the way in, the two answers are reached through the receive parser's own dispatch: a
 halfword table at acib 0x3b254, indexed by opcode minus one, with targets relative to
@@ -2268,7 +2271,9 @@ range it validates against is the band's channel count from section 6.3, so all 
 agree on what a range means.
 
 Where this message sits among the rest of its escape space, and which extended opcodes that
-space implements at all, is section 5.6.
+space implements at all, is section 5.6. Over-the-air five-triple 17-byte `0x7B/0x1C` replies
+(`f7 1c ...` followed by `f7 17 05`) captured from AirPods 5 (`9B47`) on a patched Pi 4B confirm
+the count-free `3n + 2` wire layout directly ([pi-bcm4345c0-lmp.md](pi-bcm4345c0-lmp.md)).
 
 ### 6.6 The other vendor commands that reach the ULLA session
 
