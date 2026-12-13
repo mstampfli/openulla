@@ -118,3 +118,96 @@ def test_patch_and_session_dry_runs_emit_valid_openulla_frames(capsys, monkeypat
         by_step["0x74 timed switch schedule (after peer 06/07 73)"]
     )
     assert cfg.value32 == 0x002028 and cfg.value16 == 69
+
+
+def test_check_embedded_passes_without_stock_hcd(capsys, monkeypatch):
+    seen: list[tuple[str, str]] = []
+
+    def fake_compile(compiler: str, variant: str) -> tuple[bytes, int]:
+        seen.append((compiler, variant))
+        blob = patcher.embedded_patch(variant)
+        # ELF .symtab carries bit 0 set on Thumb entry points (`0xdc997` for `0xdc996`).
+        rx_bridge = (patcher.PATCH_0385_RX_BRIDGE | 1) if variant == "0385" else 0
+        return blob, rx_bridge
+
+    monkeypatch.setattr(patcher, "compile_from_source", fake_compile)
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "pi_bcm4345c0_patch.py",
+            "--check-embedded",
+            "--compile-with",
+            "zig",
+            "--stock-hcd",
+            "/nonexistent/BCM4345C0.hcd",
+        ],
+    )
+    assert patcher.main() == 0
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    report = json.loads(captured.out)
+    assert seen == [("zig", "0384"), ("zig", "0385")]
+    assert [row["variant"] for row in report] == ["0384", "0385"]
+    assert [row["bytes"] for row in report] == [136, 268]
+    assert all(row["matches_embedded"] is True for row in report)
+
+    seen.clear()
+    monkeypatch.setattr(
+        "sys.argv",
+        ["pi_bcm4345c0_patch.py", "--check-embedded", "--compile-with", "zig", "--variant", "0384"],
+    )
+    assert patcher.main() == 0
+    single = json.loads(capsys.readouterr().out)
+    assert seen == [("zig", "0384")]
+    assert len(single) == 1 and single[0]["variant"] == "0384"
+
+
+def test_check_embedded_exits_nonzero_on_byte_length_or_bridge_drift(capsys, monkeypatch):
+    # 1. Single-byte drift in 0385 exits 1 and points at the differing offset.
+    def flip_one_byte(_compiler: str, variant: str) -> tuple[bytes, int]:
+        blob = bytearray(patcher.embedded_patch(variant))
+        if variant == "0385":
+            blob[0x10] ^= 0xFF
+        return bytes(blob), patcher.PATCH_0385_RX_BRIDGE | 1
+
+    monkeypatch.setattr(patcher, "compile_from_source", flip_one_byte)
+    monkeypatch.setattr(
+        "sys.argv", ["pi_bcm4345c0_patch.py", "--check-embedded", "--compile-with", "zig"]
+    )
+    assert patcher.main() == 1
+    captured = capsys.readouterr()
+    report = json.loads(captured.out)
+    assert [row["matches_embedded"] for row in report] == [True, False]
+    assert "0385: 1 differing byte(s), first at +0x10 (0x0dc8e8)" in captured.err
+
+    # 2. Section-size change in 0384 exits 1 and names both sizes.
+    monkeypatch.setattr(
+        patcher,
+        "compile_from_source",
+        lambda _c, v: (patcher.embedded_patch(v) + (b"\x00\xbf" if v == "0384" else b""), 0xdc997),
+    )
+    assert patcher.main() == 1
+    err = capsys.readouterr().err
+    assert "0384: compiled .patch is 138 bytes, embedded PATCH_0384_HEX is 136 bytes" in err
+
+    # 3. rx_bridge symbol drift in 0385 exits 1 even if the .patch bytes match.
+    monkeypatch.setattr(
+        patcher,
+        "compile_from_source",
+        lambda _c, v: (patcher.embedded_patch(v), patcher.PATCH_0385_RX_BRIDGE + 4),
+    )
+    assert patcher.main() == 1
+    err = capsys.readouterr().err
+    assert "0385: compiled rx_bridge at 0xdc99a, embedded hook targets 0xdc996" in err
+
+
+def test_check_embedded_rejects_missing_compiler_or_conflicting_flags(monkeypatch):
+    for bad_argv in (
+        ["pi_bcm4345c0_patch.py", "--check-embedded"],
+        ["pi_bcm4345c0_patch.py", "--check-embedded", "--compile-with", "zig", "--dry-run"],
+        ["pi_bcm4345c0_patch.py", "--check-embedded", "--compile-with", "zig", "--out", "out.hcd"],
+    ):
+        monkeypatch.setattr("sys.argv", bad_argv)
+        with pytest.raises(SystemExit) as exc:
+            patcher.main()
+        assert exc.value.code == 2

@@ -25,7 +25,12 @@ Two reversible HCD variants in [tools/bcm4345c0_patch/](../tools/bcm4345c0_patch
 - **Build `0384`** (`hci_revision = 0x0180`, 136 bytes at `0x000dc8d8`, output SHA-256 `d8a593cd4c7047b16f7db11f538d928a35d733d6a7f9744520573c11a58d8571`): adds descriptors for `0x73` (9 B), `0x74` (7 B), `0x7B/0x0A` and `0x0B` (6 B), `0x7B/0x17` (3 B) and `0x7B/0x1C` (8 B TX).
 - **Build `0385`** (`hci_revision = 0x0181`, 268 bytes at `0x000dc8d8` plus an 8-byte `BL` hook at HCD `0x0d6480`, output SHA-256 `e84fcfeb76c6292761dfecc589f9051482d8eb29bffce41a36a5004c6a636589`): adds 13-byte descriptors for `0x7B/0x15`, `0x16` and `0x1A` (eliminating `0384`'s `09 7b 19` rejection when the earbuds volunteer `0x7B/0x1A`), and preserves the validated inbound ACL/LMP payload header across ROM `0x062364` and logger shift `0x074748` by writing `(header_low, 0xD5)` into diagnostic bytes `30..31` via `[0x0020254c]`. That gives `tools/inspect_pi_lmp.py` exact wire length `header_low >> 3` (`2..17`) on variable-length inbound `0x7B/0x1C` packets instead of guessing from 63-byte diagnostic padding.
 
+Both embedded `.patch` blobs (`PATCH_0384_HEX` and `PATCH_0385_HEX` in [tools/pi_bcm4345c0_patch.py](../tools/pi_bcm4345c0_patch.py)) are compiled from [tools/bcm4345c0_patch/](../tools/bcm4345c0_patch/) with **Zig `0.13.0`** (`zig cc -target thumb-freestanding-eabi -mcpu=cortex_m3`, bundled `clang 18.1.6`; `-Os` for `0384`, `-Oz` for `0385`). CI pins `zig-linux-x86_64-0.13.0.tar.xz` (SHA-256 `d45312e61ebcc48032b77bc4cf7fd6915c11fa16e4aad116b66c9468211230ea`) and runs `--check-embedded` so the embedded hex cannot drift from the C sources without needing a stock HCD image.
+
 ```sh
+# Rebuild 0384 and 0385 from C with Zig 0.13.0 and check against the embedded hex (no HCD needed)
+python3 tools/pi_bcm4345c0_patch.py --check-embedded --compile-with zig
+
 # Inspect patch layout or build 0385 locally from the Pi's stock HCD (no firmware in git)
 python3 tools/pi_bcm4345c0_patch.py --dry-run
 python3 tools/pi_bcm4345c0_patch.py --variant 0385 --out /tmp/BCM4345C0-ulla-0385.hcd

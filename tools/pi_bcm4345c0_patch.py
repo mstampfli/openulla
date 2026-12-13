@@ -18,8 +18,10 @@ and this tool produces either:
 The C sources live beside this script in `tools/bcm4345c0_patch/`. By default
 the verified `.patch` bytes assembled from those sources are applied with the
 Python standard library alone; `--compile-with` rebuilds the section from C
-with `arm-none-eabi-gcc` or `zig cc`, and `--verify-rom` runs an optional
-Unicorn Cortex-M3 emulation check against a locally supplied BCM4345C0 ROM.
+with `arm-none-eabi-gcc` or `zig cc`, `--check-embedded` compares those rebuilt
+bytes against the embedded hex without needing a stock HCD (the embedded bytes
+are reproduced by zig 0.13.0), and `--verify-rom` runs an optional Unicorn
+Cortex-M3 emulation check against a locally supplied BCM4345C0 ROM.
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ import re
 import shlex
 import struct
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -71,6 +74,15 @@ PATCH_0385_HEX = (
 )
 PATCH_0385_RX_BRIDGE = PATCH_BASE + 0xBE
 EXPECTED_0385_SHA256 = "e84fcfeb76c6292761dfecc589f9051482d8eb29bffce41a36a5004c6a636589"
+
+# The compiler that reproduces both embedded blobs byte for byte (CI pins the same release).
+PINNED_COMPILER = "zig 0.13.0 (clang 18.1.6)"
+
+
+def embedded_patch(variant: str) -> bytes:
+    if variant not in ("0384", "0385"):
+        raise ValueError("variant must be '0384' or '0385', got %r" % variant)
+    return bytes.fromhex(PATCH_0384_HEX if variant == "0384" else PATCH_0385_HEX)
 
 
 def sha256_hex(data: bytes) -> str:
@@ -142,7 +154,7 @@ def apply_patch(
         raise ValueError("final HCD record is not Launch_RAM (0xfc4e)")
 
     if patch_blob is None:
-        patch_blob = bytes.fromhex(PATCH_0384_HEX if variant == "0384" else PATCH_0385_HEX)
+        patch_blob = embedded_patch(variant)
     if not (0 < len(patch_blob) <= 512):
         raise ValueError("patch section size %d is outside 1..512 bytes" % len(patch_blob))
 
@@ -262,6 +274,54 @@ def _extract_elf_patch(elf: bytes, *, need_rx_bridge: bool) -> tuple[bytes, int]
     return patch_blob, rx_bridge
 
 
+def compare_with_embedded(variant: str, compiled: bytes, rx_bridge: int) -> list[str]:
+    """Return human-readable differences between a compiled `.patch` and the embedded hex."""
+    embedded = embedded_patch(variant)
+    problems: list[str] = []
+    if compiled != embedded:
+        diffs = [i for i in range(min(len(compiled), len(embedded))) if compiled[i] != embedded[i]]
+        if len(compiled) != len(embedded):
+            problems.append(
+                "%s: compiled .patch is %d bytes, embedded PATCH_%s_HEX is %d bytes"
+                % (variant, len(compiled), variant, len(embedded))
+            )
+        if diffs:
+            first = diffs[0]
+            problems.append(
+                "%s: %d differing byte(s), first at +0x%x (0x%06x): compiled %02x, embedded %02x"
+                % (variant, len(diffs), first, PATCH_BASE + first, compiled[first], embedded[first])
+            )
+        problems.append("%s: compiled %s" % (variant, compiled.hex()))
+        problems.append("%s: embedded %s" % (variant, embedded.hex()))
+    if variant == "0385" and (rx_bridge & ~1) != (PATCH_0385_RX_BRIDGE & ~1):
+        problems.append(
+            "0385: compiled rx_bridge at 0x%x, embedded hook targets 0x%x"
+            % (rx_bridge & ~1, PATCH_0385_RX_BRIDGE & ~1)
+        )
+    return problems
+
+
+def check_embedded(
+    compiler: str, variants: tuple[str, ...]
+) -> tuple[list[dict[str, object]], list[str]]:
+    """Rebuild each variant from C and compare it with the embedded hex; no HCD is read."""
+    results: list[dict[str, object]] = []
+    problems: list[str] = []
+    for variant in variants:
+        compiled, rx_bridge = compile_from_source(compiler, variant)
+        found = compare_with_embedded(variant, compiled, rx_bridge)
+        results.append(
+            {
+                "variant": variant,
+                "bytes": len(compiled),
+                "sha256": sha256_hex(compiled),
+                "matches_embedded": not found,
+            }
+        )
+        problems.extend(found)
+    return results, problems
+
+
 def verify_in_unicorn(rom: bytes, hcd: bytes, variant: str) -> dict[str, object]:
     """Emulate VSC 0xFC58 TX, pre-TX admission and RX paths against a local BCM4345C0 ROM."""
     try:
@@ -343,7 +403,7 @@ def verify_in_unicorn(rom: bytes, hcd: bytes, variant: str) -> dict[str, object]
 
 
 def describe_plan(variant: str) -> dict[str, object]:
-    blob = bytes.fromhex(PATCH_0384_HEX if variant == "0384" else PATCH_0385_HEX)
+    blob = embedded_patch(variant)
     opcodes = [
         "0x73 (9 B)",
         "0x74 (7 B)",
@@ -377,8 +437,7 @@ def main() -> int:
     ap.add_argument(
         "--variant",
         choices=("0384", "0385"),
-        default="0385",
-        help="patch build to generate (default: 0385)",
+        help="patch build to generate (default: 0385; with --check-embedded, default both)",
     )
     ap.add_argument(
         "--stock-hcd",
@@ -392,6 +451,12 @@ def main() -> int:
         help="optional ARM compiler command (`arm-none-eabi-gcc` or `zig`) to rebuild from C",
     )
     ap.add_argument(
+        "--check-embedded",
+        action="store_true",
+        help="rebuild from C with --compile-with and exit 1 if the bytes differ from the "
+        "embedded hex (no stock HCD needed; reproduced by %s)" % PINNED_COMPILER,
+    )
+    ap.add_argument(
         "--verify-rom",
         type=Path,
         help="optional local BCM4345C0 ROM image for Unicorn offline verification",
@@ -403,6 +468,22 @@ def main() -> int:
     )
     args = ap.parse_args()
 
+    if args.check_embedded:
+        if not args.compile_with:
+            ap.error("--check-embedded requires --compile-with")
+        if args.dry_run or args.out or args.verify_rom:
+            ap.error("--check-embedded cannot be combined with --dry-run, --out, or --verify-rom")
+        variants = (args.variant,) if args.variant else ("0384", "0385")
+        results, problems = check_embedded(args.compile_with, variants)
+        print(json.dumps(results, indent=2))
+        if problems:
+            print("compiled patch differs from the embedded hex:", file=sys.stderr)
+            for line in problems:
+                print("  " + line, file=sys.stderr)
+            return 1
+        return 0
+
+    args.variant = args.variant or "0385"
     if args.dry_run:
         print(json.dumps(describe_plan(args.variant), indent=2))
         return 0
