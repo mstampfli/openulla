@@ -11,6 +11,38 @@ Offline replay connects the two controller images across the mode-0 setup transa
 
 Offsets are relative to the named component. The accessory asset's version matched the version reported by the paired `0x2030` earbuds. The two firmware images were executed in stages on a host, with synthetic link state, timestamps, scheduler callbacks and queue delivery.
 
+## Checking the source component against the restore
+
+The `acib` hash above identifies the controller code but does not distinguish
+the two Vision Pro models. I compared the M5 restore above with the
+[RealityDevice14,1 restore of the same build](https://updates.cdn-apple.com/2026FallFCS/1b8ee6f0-3a97-4ef4-86ed-59eec8718331/Apple_Vision_Pro_27.0.1_24M372_Restore.ipsw).
+To repeat the comparison, run the [standard-library verifier](../tools/verify_vision_ftab.py)
+on each local IPSW or on a directory holding its `BuildManifest.plist` and the
+table under `Firmware/`. It reads both members without extracting any files.
+
+```sh
+python3 tools/verify_vision_ftab.py /path/to/Apple_Vision_Pro_M5_27.0.1_24M372_Restore.ipsw
+python3 tools/verify_vision_ftab.py /path/to/Apple_Vision_Pro_27.0.1_24M372_Restore.ipsw
+```
+
+In both restores the erase and upgrade identities name the same file for
+four `AudioAP1` records. Each `Digest` matches the SHA-384 of a **single**
+FTAB entry. The recovery identity has none of these records.
+
+| Manifest suffix | Tag | Offset in either table | Bytes | Same SHA-256 across restores |
+| --- | --- | ---: | ---: | --- |
+| `ACIBT` | `acib` | `0xcb620` | 1,065,184 | yes |
+| `PhyBlueTooth` | `phyb` | `0x1cf700` | 74,144 | yes |
+| `RTKitOS` | `rkos` | `0xb0` | 827,456 | no |
+| `SoftwareBinaryDsp1` | `sbd1` | `0x1e18a0` | 1,280,992 | yes |
+
+Across all eight entries only `rkos` and `btpw` differ. The table paths end
+in `n301aw3btulla/ftab.bin` (17,1) and `n301w3btulla/ftab.bin` (14,1).
+The JSON gives offsets, lengths and SHA-256 values for comparison. A null
+`matched_manifest_key` means no manifest check was made for that entry.
+This checks consistency with the supplied manifest. It does not authenticate
+the IPSW or establish how either host configures its radio at runtime.
+
 ## Setup word and receiver template
 
 At source offset `0x1db1a` the Classic start path requests property `0x63`. Its provider at `0xdc5ec` draws from software PRNG state, shapes the word and tests candidates. On exhausting the counter it uses a local clock-derived input. With four synthetic initial words (1, 2, 3, 4), the first ordinary draw is `0x64a023f5` and the resulting little-endian field is `26 0d 44 af`.
