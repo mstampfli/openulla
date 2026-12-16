@@ -6,8 +6,11 @@ things can drift: a summary can stop adding up, a record count can be retyped in
 wrong, and the firmware-side opcode tables of `tools/verify_claims.py` can stop covering the
 opcodes the captures actually contain. Each of those is checked here rather than trusted.
 """
+import csv
 import json
 import pathlib
+import re
+from collections import Counter
 
 import verify_claims  # the tools directory is on the path through conftest.py
 
@@ -84,3 +87,34 @@ def test_the_prose_quotes_the_record_counts_the_summaries_give():
     for path, run in zip(RUNS, summaries(), strict=True):
         count = run["capture"]["records"]
         assert f"{count:,}" in docs, f"{path.parent.name}: {count:,} records is in no document"
+
+
+def test_pi_acceptance_windows_and_overlap():
+    evidence = ROOT / "evidence"
+    previous = evidence / "2026-12-01-airpods5-pi-0x73-bands" / "runs.json"
+    known = {run["sha256"] for run in json.loads(previous.read_text(encoding="utf-8"))["runs"]}
+    folder = evidence / "2026-12-16-airpods5-pi-after-acceptance"
+    with (folder / "windows.csv").open(newline="", encoding="ascii") as stream:
+        rows = list(csv.DictReader(stream))
+    assert len({r["sha256"] for r in rows}) == len(rows) == 33
+    counts = Counter()
+    durations = {True: [], False: []}
+    for row in rows:
+        assert re.fullmatch("[0-9a-f]{64}", row["sha256"])
+        opened = int(row["connection_frame"])
+        accepted = int(row["accepted_frame"])
+        closed = int(row["disconnect_frame"])
+        assert 0 < opened < int(row["request_frame"]) < accepted < closed <= int(row["records"])
+        scheduled = bool(row["schedule_frame"])
+        if scheduled:
+            assert accepted < int(row["schedule_frame"]) < closed
+        assert row["rx_acl_records"] == row["rx_lmp_diagnostics"] == "0"
+        assert row["ambiguous_diagnostics"] == "0"
+        counts[scheduled, row["sha256"] in known] += 1
+        durations[scheduled].append(int(row["elapsed_us"]))
+    assert counts == {(True, True): 6, (True, False): 19, (False, True): 1, (False, False): 7}
+    report = (folder / "README.md").read_text(encoding="utf-8")
+    for scheduled, times in durations.items():
+        label = "Present" if scheduled else "Absent"
+        interval = f"{min(times) / 1e6:.6f} to {max(times) / 1e6:.6f}"
+        assert f"| {label} | {len(times)} | {interval} s | 0 | 0 |" in report

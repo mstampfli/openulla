@@ -188,6 +188,13 @@ U-NII-3-only proposals before stopping at the expected physical-layer boundary a
 [pi-bcm4345c0-lmp.md](pi-bcm4345c0-lmp.md) and
 [evidence/2026-12-01-airpods5-pi-0x73-bands](../evidence/2026-12-01-airpods5-pi-0x73-bands/README.md).
 
+**What silence can tell us.** In a [follow-up comparison](../evidence/2026-12-16-airpods5-pi-after-acceptance/README.md),
+no further inbound ACL data or attributable LMP diagnostics appeared between the earbuds'
+`07 73` and disconnect. This held in 25 windows with a local `0x74` TX diagnostic and eight
+without one. Silence alone therefore cannot show that the earbuds switched bands. Compare
+`after_acceptance` in `tools/inspect_pi_lmp.py` output, using the acceptance as the common
+time origin. An independent radio observation is still needed.
+
 ## 3. A software radio: the air format
 
 The air format is the largest thing still open, but it is no longer entirely closed, and a
