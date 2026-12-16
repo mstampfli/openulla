@@ -55,5 +55,53 @@ Follow-up offline execution of Vision Pro M5 `24M372` (`ACIB` SHA-256 `32373dd3.
 
 - **Five-descriptor Classic State-0 downlink (`tools/vision_classic_baseband.py`).** On `24M372` (`ACIB 0x8b84c -> 0x8a8b2 -> 0x98ae4` and `0x8a962 -> 0x98bdc`), the initial zero-payload downlink queues five descriptors: a fixed preamble template selected by property `0x19f` (`256` bits starting with eight `0x6c` bytes for selector `9`, or `528` bits starting with nine `0x32 0x1d` pairs for selector `10`, both images initializing the RAM default to `10`), a `136`-bit (`17`-byte) DMA header whose bytes `+4..7` hold the first 32 bits of the source's six-byte address in controller memory order (checked by `9B47` `ACIB 0x891c8` against `stream+0x10`), a `168`-unit follow-on segment, a `368`-unit control segment and a `4`-unit end descriptor. Total counted units are `932` (`ceil(932 / 4) = 233` us at 4 Mbit/s) for selector `9` and `1204` (`ceil(1204 / 8) = 151` us at 8 Mbit/s) for selector `10`, or `5460` (`ceil(5460 / 8) = 683` us) with two 240-byte media planes (`bitmap = 3`).
 - **32-byte CCM-shaped auxiliary DMA and uplink `0x73` word.** Both ends (`24M372` `ACIB 0x99f40` / `0x99fc4` and `9B47` `ACIB 0x9a30c` / `0x9a37c`) independently build the same 32-byte auxiliary authentication DMA input (`0x49`, 28-bit counter + 6-bit subslot + 3-bit part, 8-byte session context, big-endian 16-bit length from `H[1], H[0]`, `00 0e`, and `H[2:16]`). On the return path (`9B47` `ACIB 0x88aa8 -> 0x98498`, `24M372` `ACIB 0x97314 -> 0x974ca`), the earbud transmits the 48-bit `55 55` / `aa aa` + little-endian `0x73` setup word in mode 6 while the source writes the same 32-bit setup word into `0x52614014`.
-- **Hop-selection matrix PRNG and `+69` fine clock offset.** Both `24M372` (`ACIB 0xc140c -> 0x9b9ac`) and `9B47` (`ACIB 0xc0c62 -> 0x9bd78`) seed a five-word PRNG from a symmetric 4x4 byte matrix placing the big-endian 26-bit coarse `target_clock` on the diagonal and the six source address bytes in the upper and lower triangles, XORed with `0x55555555` (independent of the `0x73` setup word). One warm-up draw is discarded; the second draw selects the State-0 channel index across the active working map (with `24M372` `ACIB 0x8aa5a..0x8aa72` decrementing the index by 1 when `stream+0x5cb != 0`). On `9B47` (`ACIB 0xc0c0a..0xc0c2e`, `0x702be..0x7032e`), the signed wire halfword of `0x74` (`+69`) enters a fine clock-offset domain with `1250` fine units per `1.25 ms` coarse tick (`1` nominal microsecond per unit). Over-the-air symbol mapping, bit order and hardware CRC/whitening remain open.
+- **Hop-selection matrix PRNG and `+69` fine clock offset.** Both `24M372` (`ACIB 0xc140c -> 0x9b9ac`) and `9B47` (`ACIB 0xc0c62 -> 0x9bd78`) seed a five-word PRNG from a symmetric 4x4 byte matrix placing the big-endian 26-bit coarse `target_clock` on the diagonal and the six source address bytes in the upper and lower triangles, XORed with `0x55555555` (independent of the `0x73` setup word). One warm-up draw is discarded. The original Pi model uses the second post-warm-up draw for State 0 (see section 4 for the timing dependency), with `24M372` `ACIB 0x8aa5a..0x8aa72` decrementing the index by 1 when `stream+0x5cb != 0`. On `9B47` (`ACIB 0xc0c0a..0xc0c2e`, `0x702be..0x7032e`), the signed wire halfword of `0x74` (`+69`) enters a fine clock-offset domain with `1250` fine units per `1.25 ms` coarse tick (`1` nominal microsecond per unit). Over-the-air symbol mapping, bit order and hardware CRC/whitening remain open.
 - **Media DSP boundary and macOS `26A434` vs visionOS `24M372` host split.** Feeding `720` stereo blocks (`43,200` stereo pairs / `86,400` scalar samples, 16-bit PCM scaled to signed 20-bit across dual 240-byte source DMA banks) through `9B47` `ACIB 0xdad34` and `9B47` AArch64 `SBD1 0x8d218` reconstructed all `86,400` samples bit-identically in offline emulation. Separately, static cross-reference checks across macOS 27.0.1 (`26A434` `bluetoothd` and Apple N1 `t2026macG1` firmware) found zero cross-calls between `BandSwitchManager` (HRB/UBO, `0xFF77..0xFF8E`) and the ULLA message handlers, and confirmed that the N1 command table omits `0xFE4C..0xFE61`, whereas Vision Pro `24M372` routes ULLA to its dedicated `AudioAP1` (`n301w3btulla`) controller (`AAP 0x0037` -> local ACL flow-off -> `0xFE50` -> `0xFE53` / `0xFE54` / `0xFE52`).
+
+## 4. What the first scheduled packet still leaves open
+
+The [December 16 comparison](../evidence/2026-12-16-airpods5-pi-after-acceptance/README.md)
+uses Bluetooth monitor records. The checks below are separate **offline**
+experiments with `24M372` and `9B47`, synthetic sessions, modeled clocks
+and modeled baseband results. They explain two assumptions that a capture
+of a working link could test.
+
+### Which draw corresponds to the first transmission?
+
+`select_hop_indices` lists candidates after the warm-up. In one single-ear
+replay with target clock 15743 and active indices 10 through 115, the first
+two results were 16 and 40. The first source submission used **16**.
+In a separate clock-boundary control, the source scheduled 15743 while the
+earbud scheduled 15744. The two sides selected 16 and 40 respectively, and
+the simulation stopped before delivery. The earbud's catch-up calculation
+at `9B47` ACIB `0xc1028` uses the local clock relative to the reservation.
+The clock inputs in this comparison were simulated. The example rules out
+assuming a fixed draw position across replay conditions. It cannot tell
+which channel the physical earbuds used in any of the Pi runs.
+
+### Why a round trip cannot identify the air format
+
+Holding the same five source descriptors and DMA inputs fixed at selector
+10 (section 3), five offline encoders produced different 1,204-bit strings.
+The table reports bit differences over the whole modeled string relative
+to the first row. The last two codes were deliberately constructed controls.
+
+| Candidate bit order | Candidate outer code | Bits differing from the first row |
+| --- | --- | ---: |
+| LSB first | Reed–Solomon | 0 |
+| LSB first | Repetition | 172 |
+| MSB first | Reed–Solomon | 530 |
+| LSB first | Synthetic QC-LDPC A | 166 |
+| LSB first | Synthetic QC-LDPC B | 178 |
+
+Each matching transmitter/receiver model produced a return through the
+modeled I/Q path. The six directed mismatches among the first three rows
+and the two between the last two rows produced no confirmed round trip.
+With the assumed receive-completion result withheld, the first model
+also failed to produce a return. A shared assumption can therefore pass a
+loopback while leaving the actual serializer and coding unresolved.
+
+These are contributor-reported comparisons. The private firmware inputs
+and simulated waveforms are omitted. No row is an Apple reference vector.
+An independent output for known inputs on this mode would discriminate
+between models. A separate input should then be held back for validation.
