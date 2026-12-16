@@ -3,7 +3,9 @@
 Usage: python inspect_pi_lmp.py capture.btsnoop --peer <full-Bluetooth-address>
 The JSON omits addresses, link keys and raw packets. A controller TX indication
 is local evidence. A matching peer response adds evidence of peer reception.
-Neither field measures RF frequency. See BlueZ monitor/broadcom.c and OpenULLA
+after_acceptance counts inbound records on the same connection following the
+first matched acceptance of a local 0x73, including cases with no 0x74.
+None of these observations measures RF. See BlueZ monitor/broadcom.c and OpenULLA
 docs/protocol.md sections 5.1, 5.2, 5.3, 5.8, 5.15, 6.2 and 6.5.
 """
 
@@ -125,6 +127,9 @@ def inspect(path, peer):
     setup, schedules, responses, matches, role_tid_matches = [], [], [], [], []
     features, masks, ranges, blocks, classifications, cycle_inputs = [], [], [], [], [], []
     detaches, unknown_rejections = [], []
+    # Physical connection-complete frame numbers are unique across controllers and
+    # handle reuse. Keep timestamps private and leave unfinished windows open.
+    windows, accepted_at = {}, {}
     acl_windows, frame, eligible = 0, 0, 0
 
     for frame, index, op, timestamp, body in records(data):
@@ -148,7 +153,20 @@ def inspect(path, peer):
                     links[handle] = (remote, frame)
                     acl_windows += remote == peer
             if len(body) == 6 and body[:3] == bytes.fromhex("05 04 00"):
-                links.pop(int.from_bytes(body[3:5], "little"), None)
+                closed = links.pop(int.from_bytes(body[3:5], "little"), None)
+                if closed and closed[1] in windows:
+                    opened = closed[1]
+                    windows[opened].update(
+                        disconnect_frame=frame,
+                        disconnect_reason=f"0x{body[5]:02x}",
+                        elapsed_us=timestamp - accepted_at[opened],
+                    )
+        if op == 5:  # BlueZ monitor ACL RX, including fragments
+            if len(body) < 4 or int.from_bytes(body[2:4], "little") != len(body) - 4:
+                raise ValueError(f"invalid inbound ACL length at frame {frame}")
+            link = links.get(int.from_bytes(body[:2], "little") & 0x0FFF)
+            if link and link[1] in windows:
+                windows[link[1]]["rx_acl_records"] += 1
         if op == 3 and body[:3] == bytes.fromhex("ff 40 b4"):
             diag = body[3:]
         elif op == 11:
@@ -173,6 +191,9 @@ def inspect(path, peer):
         candidates = [link for link in links.values() if link[0][-4:] == diag[5:9]]
         if len(candidates) != 1 or candidates[0][0] != peer:
             coverage["unattributed_suffix"] += 1
+            for remote, start in candidates:
+                if remote == peer and start in windows:
+                    windows[start]["ambiguous_diagnostics"] += 1
             continue
         _, opened = candidates[0]
         sent = diag[0] == 0
@@ -180,6 +201,11 @@ def inspect(path, peer):
         directions[direction] += 1
         pdu = diag[10 if sent else 13 :]
         opcode, tid = pdu[0] >> 1, pdu[0] & 1
+        if opened in windows:
+            if not sent:
+                windows[opened]["rx_lmp_diagnostics"] += 1
+            elif opcode == 0x74:
+                windows[opened]["schedule_frames"].append(frame)
         opcodes[f"0x{opcode:02x}"] += 1
         item = dict(frame=frame, connection_frame=opened, direction=direction, tid=tid)
         key = (index, opened, tid)
@@ -216,9 +242,11 @@ def inspect(path, peer):
                 item["reason"] = f"0x{pdu[2]:02x}"
             responses.append(item)
             if not sent:
+                matched_request = None
                 requests = pending.pop(key, [])
                 if len(requests) == 1:
                     start, previous_time = requests[0]
+                    matched_request = start
                     matches.append(
                         dict(
                             request_frame=start,
@@ -239,6 +267,7 @@ def inspect(path, peer):
                     cross = [r for r in pending_conn.get(conn_key, []) if r[2] != tid]
                     if len(cross) == 1:
                         start, previous_time, req_tid = cross[0]
+                        matched_request = start
                         role_tid_matches.append(
                             dict(
                                 request_frame=start,
@@ -249,6 +278,20 @@ def inspect(path, peer):
                                 response=item["response"],
                             )
                         )
+                if opcode == 3 and matched_request is not None and opened not in windows:
+                    accepted_at[opened] = timestamp
+                    windows[opened] = dict(
+                        connection_frame=opened,
+                        request_frame=matched_request,
+                        accepted_frame=frame,
+                        schedule_frames=[],
+                        rx_acl_records=0,
+                        rx_lmp_diagnostics=0,
+                        ambiguous_diagnostics=0,
+                        disconnect_frame=None,
+                        disconnect_reason=None,
+                        elapsed_us=None,
+                    )
         elif opcode == 4 and pdu[1] == 0x7B:
             unknown_rejections.append(
                 dict(**item, rejected_opcode="0x7b", reason=f"0x{pdu[2]:02x}")
@@ -344,6 +387,7 @@ def inspect(path, peer):
         responses_referencing_0x73=responses,
         matched_peer_responses_to_local_0x73=matches,
         role_tid_peer_responses_to_local_0x73=role_tid_matches,
+        after_acceptance=list(windows.values()),
         apple_feature_exchange=features,
         band_block_exchange=blocks,
         advertised_band_masks=masks,

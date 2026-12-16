@@ -48,6 +48,7 @@ def test_reply_requires_the_right_connection_and_transaction(tmp_path):
     assert [p["frame"] for p in result["setup_0x73"]] == [4]
     assert not result["setup_0x73"][0]["on_air_length_verified"]
     assert result["coverage_notes"] == {"unattributed_suffix": 2, "mirrored_diagnostic": 1}
+    assert result["after_acceptance"][0]["ambiguous_diagnostics"] == 1
     assert result["matched_peer_responses_to_local_0x73"] == [
         {
             "request_frame": 4,
@@ -124,6 +125,68 @@ def test_0384_hw_tx_length_role_tid_reply_and_0x74_schedule(tmp_path):
     assert result["apple_feature_exchange"][1]["feature_word"] == "0xc00016f6"
     assert result["unknown_0x7b_rejections"][0]["reason"] == "0x19"
     assert result["detach_reasons"][0]["reason"] == "0x90"
+    (window,) = result["after_acceptance"]
+    assert window["accepted_frame"] == 8
+    assert window["schedule_frames"] == [9]
+    assert window["rx_lmp_diagnostics"] == 1
+    assert window["disconnect_frame"] is None
+    assert window["elapsed_us"] is None
+
+
+def test_after_acceptance_separates_connections_and_counts_inbound_only(tmp_path):
+    peer = bytes(range(6))
+    info = b"\0" * 6 + (305).to_bytes(2, "little")
+    conn = b"\x03\x0b\x00\x0c\x00" + peer[::-1] + b"\x01\x00"
+    disconnect = b"\x05\x04\x00\x0c\x00\x16"
+    acl = b"\x0c\x20\x04\x00\x00\x00\x01\x00"
+
+    def diagnostic(tx, pdu):
+        body = bytearray(63)
+        body[0] = 0 if tx else 1
+        body[5:9] = peer[-4:]
+        offset = 10 if tx else 13
+        body[offset : offset + len(pdu)] = bytes(pdu)
+        return bytes(body)
+
+    setup = diagnostic(True, [0xE6])
+    accept = diagnostic(False, [0x06, 0x73])
+    inbound = diagnostic(False, [0x0F, 0x90])
+    messages = [
+        (10, info), (3, conn), (5, acl), (11, setup), (11, accept),
+        (4, acl),  # outbound
+        (5, b"\x0d" + acl[1:]),  # another handle
+        (0x10005, acl), (0x10003, disconnect),  # another controller
+        (5, acl), (5, b"\x0c\x10" + acl[2:]),  # includes a continuation
+        (11, inbound), (3, b"\xff\x40\xb4" + inbound),  # mirrored diagnostic
+        (3, disconnect), (5, acl),
+        (3, conn), (11, setup), (11, accept), (3, disconnect),  # same handle reused
+        (3, conn), (11, accept),  # no local request
+        (11, setup), (11, diagnostic(False, [0x08, 0x73, 0x19])),  # refusal
+    ]
+    path = tmp_path / "windows.btsnoop"
+    path.write_bytes(_pack_stream(messages))
+    first, second = diag.inspect(path, peer)["after_acceptance"]
+    assert first == {
+        "connection_frame": 2, "request_frame": 4, "accepted_frame": 5,
+        "schedule_frames": [], "rx_acl_records": 2, "rx_lmp_diagnostics": 1,
+        "ambiguous_diagnostics": 0, "disconnect_frame": 14,
+        "disconnect_reason": "0x16", "elapsed_us": 900,
+    }
+    assert second["connection_frame"] == 16
+    assert second["accepted_frame"] == 18
+    assert second["rx_acl_records"] == second["rx_lmp_diagnostics"] == 0
+    assert second["disconnect_frame"] == 19
+
+    # A reset invalidates the old handle. Its later disconnect cannot close this window.
+    reset = b"\x0e\x04\x01\x03\x0c\x00"
+    path.write_bytes(_pack_stream([*messages[:5], (3, reset), (5, acl), (3, disconnect)]))
+    (window,) = diag.inspect(path, peer)["after_acceptance"]
+    assert window["disconnect_frame"] is None
+    assert window["rx_acl_records"] == 0
+
+    path.write_bytes(_pack_stream([*messages[:5], (5, acl[:-1])]))
+    with pytest.raises(ValueError, match="inbound ACL length"):
+        diag.inspect(path, peer)
 
 
 def test_0385_stamped_rx_ranges_and_complete_cycles(tmp_path):

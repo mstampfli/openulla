@@ -148,7 +148,11 @@ def select_hop_indices(
     draws: int = 4,
     stream_counter_5cb: int = 0,
 ) -> list[dict[str, int]]:
-    """Draw `draws` unbiased channel indices over `active_indices` (second draw = State-0 task)."""
+    """List post-warm-up draws. Which one goes on air depends on scheduling.
+
+    The source_state0_index adjustment models the original second-draw
+    experiment only. See docs/pi-bcm4345c0-lmp.md section 4.
+    """
     ordered = list(active_indices)
     if not ordered:
         raise ValueError("active_indices must not be empty")
