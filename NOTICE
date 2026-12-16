@@ -1,13 +1,13 @@
 openulla
 
-Purpose: interoperability. This project documents how the ULLA link of AirPods
-Pro 2 (USB-C) works so that independently created programs and devices can
-interoperate with them. The findings are published only to the extent needed
-for that purpose.
+Purpose: interoperability. This project documents how Apple's ULLA protocol,
+the ultra-low-latency audio link between AirPods and Apple hosts, works so that
+independently created programs and devices can interoperate with it. The
+findings are published only to the extent needed for that purpose.
 
 Method: analysis of publicly available material (FCC certification exhibits,
-Apple patents, the AirPods firmware as published by Apple on its public asset
-server) and measurements on our own devices.
+Apple patents, firmware and restore images as published by Apple on its public
+servers) and measurements by contributors on their own devices.
 
 What this repository contains: descriptions written by its authors, short
 quotations with their sources named, metadata about public files, and the
