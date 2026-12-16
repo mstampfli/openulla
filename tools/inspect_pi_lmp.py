@@ -122,7 +122,8 @@ def build_range_cycles(events):
 
 def inspect(path, peer):
     data = path.read_bytes()
-    manufacturer, connections, pending, pending_conn, diagnostic_forms = {}, {}, {}, {}, {}
+    manufacturer, connections, pending, diagnostic_forms = {}, {}, {}, {}
+    same_tid_only = {}
     directions, opcodes, coverage = Counter(), Counter(), Counter()
     setup, schedules, responses, matches, role_tid_matches = [], [], [], [], []
     features, masks, ranges, blocks, classifications, cycle_inputs = [], [], [], [], [], []
@@ -209,7 +210,6 @@ def inspect(path, peer):
         opcodes[f"0x{opcode:02x}"] += 1
         item = dict(frame=frame, connection_frame=opened, direction=direction, tid=tid)
         key = (index, opened, tid)
-        conn_key = (index, opened)
         if opcode == 0x73:
             hw_len = diag[29] if sent and 1 <= diag[29] <= 17 else None
             entry = dict(
@@ -221,8 +221,9 @@ def inspect(path, peer):
                 entry["hw_tx_len"] = hw_len
             setup.append(entry)
             if sent:
+                same_tid_only.pop(key, None)
+                same_tid_only.pop((index, opened, tid ^ 1), None)
                 pending.setdefault(key, []).append((frame, timestamp))
-                pending_conn.setdefault(conn_key, []).append((frame, timestamp, tid))
         elif opcode == 0x74:
             hw_len = diag[29] if sent and 1 <= diag[29] <= 17 else None
             target_clock, correction = struct.unpack_from("<Ih", pdu, 1)
@@ -243,7 +244,7 @@ def inspect(path, peer):
             responses.append(item)
             if not sent:
                 matched_request = None
-                requests = pending.pop(key, [])
+                requests = pending.pop(key, []) or same_tid_only.pop(key, [])
                 if len(requests) == 1:
                     start, previous_time = requests[0]
                     matched_request = start
@@ -256,17 +257,22 @@ def inspect(path, peer):
                             response=item["response"],
                         )
                     )
-                    pending_conn[conn_key] = [
-                        r for r in pending_conn.get(conn_key, []) if r[0] != start
-                    ]
                 elif len(requests) > 1:
                     coverage["ambiguous_repeated_requests"] += 1
                 else:
                     # On AirPods 5 (9B47), Peripheral replies carry role-derived TID = 1 (`07 73`)
                     # when answering a Central TID = 0 (`e6 ...`) setup request.
-                    cross = [r for r in pending_conn.get(conn_key, []) if r[2] != tid]
+                    req_tid = tid ^ 1
+                    other_key = (index, opened, req_tid)
+                    cross = pending.get(other_key, [])
                     if len(cross) == 1:
-                        start, previous_time, req_tid = cross[0]
+                        start, previous_time = cross[0]
+                        pending.pop(other_key)
+                        # A refusal consumes the proposal under both interpretations.
+                        # After a role-TID acceptance, keep the separate same-TID
+                        # observation possible until the next proposal (see tests).
+                        if opcode == 3:
+                            same_tid_only[other_key] = cross
                         matched_request = start
                         role_tid_matches.append(
                             dict(

@@ -133,6 +133,15 @@ def test_0384_hw_tx_length_role_tid_reply_and_0x74_schedule(tmp_path):
     assert window["elapsed_us"] is None
 
 
+def _window_diag(peer, tx, pdu):
+    body = bytearray(63)
+    body[0] = 0 if tx else 1
+    body[5:9] = peer[-4:]
+    offset = 10 if tx else 13
+    body[offset : offset + len(pdu)] = bytes(pdu)
+    return bytes(body)
+
+
 def test_after_acceptance_separates_connections_and_counts_inbound_only(tmp_path):
     peer = bytes(range(6))
     info = b"\0" * 6 + (305).to_bytes(2, "little")
@@ -140,17 +149,9 @@ def test_after_acceptance_separates_connections_and_counts_inbound_only(tmp_path
     disconnect = b"\x05\x04\x00\x0c\x00\x16"
     acl = b"\x0c\x20\x04\x00\x00\x00\x01\x00"
 
-    def diagnostic(tx, pdu):
-        body = bytearray(63)
-        body[0] = 0 if tx else 1
-        body[5:9] = peer[-4:]
-        offset = 10 if tx else 13
-        body[offset : offset + len(pdu)] = bytes(pdu)
-        return bytes(body)
-
-    setup = diagnostic(True, [0xE6])
-    accept = diagnostic(False, [0x06, 0x73])
-    inbound = diagnostic(False, [0x0F, 0x90])
+    setup = _window_diag(peer, True, [0xE6])
+    accept = _window_diag(peer, False, [0x06, 0x73])
+    inbound = _window_diag(peer, False, [0x0F, 0x90])
     messages = [
         (10, info), (3, conn), (5, acl), (11, setup), (11, accept),
         (4, acl),  # outbound
@@ -161,7 +162,7 @@ def test_after_acceptance_separates_connections_and_counts_inbound_only(tmp_path
         (3, disconnect), (5, acl),
         (3, conn), (11, setup), (11, accept), (3, disconnect),  # same handle reused
         (3, conn), (11, accept),  # no local request
-        (11, setup), (11, diagnostic(False, [0x08, 0x73, 0x19])),  # refusal
+        (11, setup), (11, _window_diag(peer, False, [0x08, 0x73, 0x19])),  # refusal
     ]
     path = tmp_path / "windows.btsnoop"
     path.write_bytes(_pack_stream(messages))
@@ -187,6 +188,43 @@ def test_after_acceptance_separates_connections_and_counts_inbound_only(tmp_path
     path.write_bytes(_pack_stream([*messages[:5], (5, acl[:-1])]))
     with pytest.raises(ValueError, match="inbound ACL length"):
         diag.inspect(path, peer)
+
+
+@pytest.mark.parametrize("reply_tid", [0, 1])
+def test_role_tid_refusal_requires_a_new_proposal(tmp_path, reply_tid):
+    peer = bytes(range(6))
+    info = b"\0" * 6 + (305).to_bytes(2, "little")
+    conn = b"\x03\x0b\x00\x01\x00" + peer[::-1] + b"\x01\x00"
+
+    setup = (11, _window_diag(peer, True, [0xE6]))
+    refused = (11, _window_diag(peer, False, [0x09, 0x73, 0x19]))
+    accept = (11, _window_diag(peer, False, [0x06 | reply_tid, 0x73]))
+    prefix = [(10, info), (3, conn), setup, refused]
+    path = tmp_path / "retry.btsnoop"
+    path.write_bytes(_pack_stream([*prefix, accept]))
+    result = diag.inspect(path, peer)
+    assert result["after_acceptance"] == []
+    assert result["matched_peer_responses_to_local_0x73"] == []
+    assert len(result["role_tid_peer_responses_to_local_0x73"]) == 1
+
+    path.write_bytes(_pack_stream([*prefix, setup, accept]))
+    (window,) = diag.inspect(path, peer)["after_acceptance"]
+    assert (window["request_frame"], window["accepted_frame"]) == (5, 6)
+
+    path.write_bytes(_pack_stream([*prefix, setup, setup, accept]))
+    assert diag.inspect(path, peer)["after_acceptance"] == []  # ambiguous repeats
+
+    # A later proposal can also follow an acceptance on the same connection.
+    # Keep both response pairs but only one window, anchored to the first.
+    path.write_bytes(_pack_stream([*prefix, setup, accept, setup, accept]))
+    result = diag.inspect(path, peer)
+    (window,) = result["after_acceptance"]
+    assert (window["request_frame"], window["accepted_frame"]) == (5, 6)
+    pairs = (
+        result["role_tid_peer_responses_to_local_0x73"]
+        + result["matched_peer_responses_to_local_0x73"]
+    )
+    assert [(p["request_frame"], p["response_frame"]) for p in pairs] == [(3, 4), (5, 6), (7, 8)]
 
 
 def test_0385_stamped_rx_ranges_and_complete_cycles(tmp_path):
