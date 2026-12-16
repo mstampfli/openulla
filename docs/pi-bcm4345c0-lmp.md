@@ -58,6 +58,58 @@ Follow-up offline execution of Vision Pro M5 `24M372` (`ACIB` SHA-256 `32373dd3.
 - **Hop-selection matrix PRNG and `+69` fine clock offset.** Both `24M372` (`ACIB 0xc140c -> 0x9b9ac`) and `9B47` (`ACIB 0xc0c62 -> 0x9bd78`) seed a five-word PRNG from a symmetric 4x4 byte matrix placing the big-endian 26-bit coarse `target_clock` on the diagonal and the six source address bytes in the upper and lower triangles, XORed with `0x55555555` (independent of the `0x73` setup word). One warm-up draw is discarded. The original Pi model uses the second post-warm-up draw for State 0 (see section 4 for the timing dependency), with `24M372` `ACIB 0x8aa5a..0x8aa72` decrementing the index by 1 when `stream+0x5cb != 0`. On `9B47` (`ACIB 0xc0c0a..0xc0c2e`, `0x702be..0x7032e`), the signed wire halfword of `0x74` (`+69`) enters a fine clock-offset domain with `1250` fine units per `1.25 ms` coarse tick (`1` nominal microsecond per unit). Over-the-air symbol mapping, bit order and hardware CRC/whitening remain open.
 - **Media DSP boundary and macOS `26A434` vs visionOS `24M372` host split.** Feeding `720` stereo blocks (`43,200` stereo pairs / `86,400` scalar samples, 16-bit PCM scaled to signed 20-bit across dual 240-byte source DMA banks) through `9B47` `ACIB 0xdad34` and `9B47` AArch64 `SBD1 0x8d218` reconstructed all `86,400` samples bit-identically in offline emulation. Separately, static cross-reference checks across macOS 27.0.1 (`26A434` `bluetoothd` and Apple N1 `t2026macG1` firmware) found zero cross-calls between `BandSwitchManager` (HRB/UBO, `0xFF77..0xFF8E`) and the ULLA message handlers, and confirmed that the N1 command table omits `0xFE4C..0xFE61`, whereas Vision Pro `24M372` routes ULLA to its dedicated `AudioAP1` (`n301w3btulla`) controller (`AAP 0x0037` -> local ACL flow-off -> `0xFE50` -> `0xFE53` / `0xFE54` / `0xFE52`).
 
+### Counting media in the Classic downlink
+
+The two-plane, 240-byte example above uses header bits 16 and 17 both
+clear. A fixed overhead of 208 units per plane happens to give the right
+answer there. For one such plane it predicts 417 µs, while the `9B47`
+receiver returns **419 µs**. These are nominal controller durations.
+
+The source formatter (`24M372` ACIB `0x98bdc`) and receiver timing routine
+(`9B47` ACIB `0x89214 -> 0x99960 -> 0x97fac`) agree on the following counts.
+Number bits from the low bit of the first DMA header byte. Let `n` be the
+12-bit segment length and `c` the population count of the four-bit bitmap.
+Round **after** combining the planes.
+
+1. `w = (n + 8) * c`. Bit 16 selects `k = 60` when clear or `80` when set.
+   The low 16 bits of the header hold `s = w + 4 * ceil(w / k)`.
+2. With bit 16 clear the additional count `e` is zero. With it set,
+   `e = 42 * ceil(s / 42)` for bit 17 clear or `21 * ceil(s / 63)` for bit 17 set.
+3. Add `8 * (s + e)` to the empty count. Divide by four (selector 9) or eight
+   (selector 10), rounding up, to obtain the nominal duration in µs.
+
+| Selector 10, bytes per plane | Planes | Bits 16, 17 | Header size field | Total units | µs |
+| ---: | ---: | --- | ---: | ---: | ---: |
+| 37 | 2 | 0, 0 | 98 | 1,988 | 249 |
+| 37 | 2 | 1, 0 | 98 | 2,996 | 375 |
+| 37 | 3 | 1, 1 | 143 | 2,852 | 357 |
+| 240 | 1 | 0, 0 | 268 | 3,348 | 419 |
+| 240 | 2 | 0, 0 | 532 | 5,460 | 683 |
+| 240 | 2 | 1, 0 | 524 | 9,764 | 1,221 |
+
+In an offline source replay, 185 synthetic formatter calls reached the end
+descriptor. Summing the count fields of the submitted descriptors matched
+the model in all 185, including 158 with a nonempty bitmap. Two other calls
+stopped before the end descriptor and are excluded. The first three rows
+above are examples from the source replay. The 240-byte timings were also
+observed at the receiver's header handler with synthetic input.
+
+To check the receiver calculation independently, use the `acib` component
+from the [9B47 asset](airpods5-classic-replay.md#source-material). The
+[optional verifier](../tools/verify_classic_duration.py) checks its SHA-256,
+then calls just the timing routine with synthetic integer arguments.
+
+```sh
+python3 -m pip install unicorn==2.1.4
+python3 tools/verify_classic_duration.py /path/to/9B47/acib.bin
+```
+
+All 163,840 return values matched across two selectors, 4,096 lengths, five
+plane counts and four flag combinations. The function takes the count directly,
+so one bitmap per count suffices. Which combinations the sender chooses or a
+receiver accepts is a separate question. These counts alone do not identify
+an on-air code or a measured transmission time.
+
 ## 4. What the first scheduled packet still leaves open
 
 The [December 16 comparison](../evidence/2026-12-16-airpods5-pi-after-acceptance/README.md)
