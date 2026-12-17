@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import struct
 
 TEMPLATE_SELECTOR_9 = bytes.fromhex(
@@ -50,20 +49,45 @@ def first_descriptor_template(selector: int) -> bytes:
     raise ValueError("Classic source initializer accepts selector 9 or 10")
 
 
+def _media_sizes(segment_length: int, bitmap: int, divisor_k: int, variant: int) -> tuple[int, int]:
+    """Return the size stored in the header and the extra bytes counted only for timing.
+
+    24M372 ACIB 0x98bdc (source) and 9B47 ACIB 0x99960 (receiver).
+    Use the selected header fields, without guessing the sender's selection policy.
+    """
+    if not (0 <= segment_length <= 0x0FFF) or not (0 <= bitmap <= 0x0F):
+        raise ValueError("segment_length is 12 bits and bitmap is 4 bits")
+    if divisor_k not in (60, 80) or variant not in (0, 1):
+        raise ValueError("divisor_k must be 60 or 80 and variant must be 0 or 1")
+    # Round once over the combined length of the selected planes.
+    work = (segment_length + 8) * bitmap.bit_count()
+    size = work + 4 * ((work + divisor_k - 1) // divisor_k)
+    if divisor_k == 60:
+        return size, 0
+    block, extra = (63, 21) if variant else (42, 42)
+    return size, extra * ((size + block - 1) // block)
+
+
 def state0_duration_units(
     selector: int,
     segment_length: int = 0,
     bitmap: int = 0,
+    *,
+    divisor_k: int = 60,
+    variant: int = 0,
 ) -> tuple[int, int]:
-    """Return `(counted_units, nominal_duration_us)` per 9B47 `0x99960 -> 0x97fac`."""
+    """Return (counted_units, nominal_duration_us) per 9B47 0x99960 -> 0x97fac.
+
+    Header bit 16 selects divisor_k (0: 60, 1: 80), bit 17 gives variant.
+    This computes a duration only. It does not decide which headers are accepted.
+    """
     if selector not in (9, 10):
         raise ValueError("selector must be 9 or 10")
-    if segment_length < 0 or not (0 <= bitmap <= 0x0F):
-        raise ValueError("invalid segment_length or 4-bit segment bitmap")
+    size, extra = _media_sizes(segment_length, bitmap, divisor_k, variant)
     base_units = sum(ZERO_PAYLOAD_DESCRIPTOR_UNITS[selector])
-    total = base_units + bitmap.bit_count() * (segment_length * 8 + 208)
+    total = base_units + 8 * (size + extra)
     divisor = 4 if selector == 9 else 8
-    return total, math.ceil(total / divisor)
+    return total, (total + divisor - 1) // divisor
 
 
 def build_dma_header(
@@ -72,19 +96,16 @@ def build_dma_header(
     segment_length: int = 0,
     bitmap: int = 0,
     divisor_k: int = 60,
+    variant: int = 0,
 ) -> bytes:
-    """Construct the 17-byte Classic source DMA header (`24M372 +0x98c68..0x98da0`)."""
+    """Construct a zero-initialized Classic source DMA header (24M372 +0x98c68..0x98da0)."""
     if len(source_address_le) != 6:
         raise ValueError("expected six source address bytes in controller memory order")
-    if not (0 <= segment_length <= 0x0FFF) or not (0 <= bitmap <= 0x0F):
-        raise ValueError("segment_length is 12 bits and bitmap is 4 bits")
-    if divisor_k not in (60, 80):
-        raise ValueError("divisor_k must be 60 or 80")
-    work = (segment_length + 8) * bitmap.bit_count() if bitmap else 0
-    protected = work + 4 * ((work + divisor_k - 1) // divisor_k) if work else 0
+    size, _ = _media_sizes(segment_length, bitmap, divisor_k, variant)
+    flags = (int(divisor_k == 80) << 16) | (variant << 17)
     return struct.pack(
         "<I4sI",
-        protected,
+        size | flags,
         source_address_le[:4],
         segment_length | (bitmap << 12),
     ) + bytes((0x00, 0x04, 0x00, 0x00, 0x00))
