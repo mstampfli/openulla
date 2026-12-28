@@ -1,0 +1,192 @@
+{
+  "dates": ["2026-12-26", "2026-12-27"],
+  "assisted_by": "Antigravity (agy)",
+  "host": {
+    "model_identifier": "Mac16,12",
+    "model_number": "Z1CX002CLCI/A",
+    "fcc_reference": "BCGA3240",
+    "chip": "Apple M4",
+    "os": "macOS 26.7.5 (25G450)",
+    "bluetooth_controller": {
+      "chipset": "BCM_4388C2",
+      "transport": "PCIe",
+      "product_id": "0x4A41",
+      "firmware_version": "23.7.243.1965"
+    },
+    "wifi": {
+      "chip": "0x14E4:0x4388",
+      "country_code": "CL",
+      "band_during_switch": "UNII-1 (ch 48, 160 MHz)"
+    }
+  },
+  "earbuds": {
+    "product_id": "0x2024",
+    "model": "AirPods Pro 2 (USB-C)",
+    "firmware_version": "9B47"
+  },
+  "private_pklg_captures": [
+    {
+      "id": "capture_1_2026-12-26",
+      "scope": "disconnect, reconnect, eSCO setup/teardown, and live ISM->HRB UNII-3 switch with 0xB4 LMP diagnostics",
+      "bytes": 1235771,
+      "sha256": "764a4d61c30592555c12e0b5156ead0cef9cdc75b7aab9d9bf6b930da05b4550",
+      "hci_span_seconds": 430.314,
+      "record_counts": {
+        "cmd": 455,
+        "evt": 1553,
+        "acl_tx": 466,
+        "acl_rx": 5511,
+        "sco_tx": 729,
+        "sco_rx": 750,
+        "notes": 303
+      },
+      "lmp_0xb4_summary": {
+        "apple_0x7b_frames": 90,
+        "apple_0x73_frames": 0,
+        "apple_0x74_frames": 0,
+        "cap_0x7b_0x0a_tx": "fe 19",
+        "cap_0x7b_0x0b_rx": "f6 16 00 c0",
+        "band_0x7b_0x15_tx": "21 05 00 20 09 00 22 03",
+        "band_0x7b_0x16_rx": "20 5b 00 21 01 00 2f 04 00 12 01",
+        "band_0x7b_0x1c_rx_first": "00 02 02 01 0a 0a 02 0a 0a 04 1e 00 07 00 0a",
+        "band_0x7b_0x1c_tx_reconnect": "01 0c 05 02 08 06 04 1c 00 07 00 05",
+        "pkt_table_0x7b_0x0d_02_reply": "0x7b/0x0c = 0x18",
+        "pkt_table_0x7b_0x0d_01_reply": "0x7b/0x0c = 0x11",
+        "mode_0x7b_0x19_on_2_4ghz": "01 40 06 80 bb 01",
+        "mode_0x7b_0x19_at_hrb_switch": "01 40 06 80 bb 05",
+        "post_switch_0x7b_0x18_tx": "e8 94 00 00 49 98 1f 57 08",
+        "post_switch_0x7b_0x1a_rx": "00 57 55 d5 57 55 55 55 55 7d fd",
+        "post_switch_0x7b_0x0e_tx": "02",
+        "post_switch_0x7b_0x0f_rx": "2a 0a"
+      }
+    },
+    {
+      "id": "capture_2_2026-12-27",
+      "scope": "pre-Bluetooth-on boot VSCs, Game Mode on/off, 2.4 GHz 0xFDDC eSCO mic open, Game Mode with mic open (HandsfreeAoS), and GarageBand negative test",
+      "bytes": 1672975,
+      "sha256": "c51d70b86eea5e744cf2c52d072fc74cddcf0ee6e126c934b321cc6aaa13ae07",
+      "hci_span_seconds": 754.224,
+      "record_counts": {
+        "cmd": 1010,
+        "evt": 6087,
+        "acl_tx": 5049,
+        "acl_rx": 2671,
+        "sco_tx": 4324,
+        "sco_rx": 4878,
+        "notes_and_other": 180
+      },
+      "boot_hrb_vscs": [
+        {"t": 0.489, "opcode": "0xFE50", "params": "01", "cc_status": "0x00"},
+        {"t": 0.504, "opcode": "0xFE51", "params": "05", "cc_status": "0x00"},
+        {"t": 0.523, "opcode": "0xFE5C", "params": "01", "cc_status": "0x00"},
+        {"t": 0.538, "opcode": "0xFE7D", "params": "06 01 0c 05 02 08 06 04 1c 00 05 00 00 06 00 00 07 00 05", "cc_status": "0x00"},
+        {"t": 0.571, "opcode": "0xFE51", "params": "05", "cc_status": "0x00"},
+        {"t": 0.588, "opcode": "0xFE7D", "params": "06 01 0c 05 02 08 06 04 1c 00 05 00 00 06 00 00 07 00 05", "cc_status": "0x00"}
+      ],
+      "vendor_command_counts": {
+        "0xFCE9": 335,
+        "0xFCE2": 43,
+        "0xFE37": 38,
+        "0xFE29": 35,
+        "0xFDDB": 19,
+        "0xFC57": 12,
+        "0xFDDD": 12,
+        "0xFE2D": 12,
+        "0xFDE4": 6,
+        "0xFE5C": 5,
+        "0xFD02": 5,
+        "0xFD23": 4,
+        "0xFE57": 4,
+        "0xFDDC": 4,
+        "0xFE51": 2,
+        "0xFE7D": 2,
+        "0xFE49": 2,
+        "0xFDC1": 2,
+        "0xFC30": 2,
+        "0xFC32": 2,
+        "0xFE50": 1,
+        "0xFC31": 1,
+        "0xFC33": 1
+      },
+      "esco_setup_0xfddc": {
+        "params_hex_handle_0x000b": "0b 00 80 3e 00 00 80 3e 00 00 17 00 63 00 01 c0 3e 00",
+        "tx_bw_bps": 16000,
+        "rx_bw_bps": 16000,
+        "max_latency_ms": 23,
+        "voice_setting": "0x0063",
+        "retx_effort": 1,
+        "packet_type": "0x3EC0",
+        "sync_conn_complete": {
+          "status": "0x00",
+          "handle": "0x0106",
+          "link_type": "0x02 (eSCO)",
+          "tx_interval_slots": 24,
+          "tx_interval_ms": 15.0,
+          "retx_window_slots": 6,
+          "rx_pkt_len": 240,
+          "tx_pkt_len": 240,
+          "air_mode": "0x03 (Transparent)"
+        }
+      },
+      "game_mode_with_mic_open": {
+        "esco_disconnected_before_switch": true,
+        "esco_disconnect_reason": "0x16",
+        "switched_to_unii3": true,
+        "switch_transition_ms": 112,
+        "voice_path": "HandsfreeAoS (L2CAP)",
+        "codec": "AAC-ELD-Stereo48K-10ms",
+        "sample_rate_hz": 48000,
+        "callcodec": 130,
+        "max_packet_bytes": 240,
+        "packet_interval_ms": 10,
+        "max_bitrate_kbps": 192,
+        "noise_floor_dbm_unii3": [-104, -104, -103],
+        "exit_switched_back_to_2_4ghz_ms": 188,
+        "kept_handsfree_aos_on_exit": true
+      },
+      "garageband_negative_test": {
+        "f_garageband_on_logged": false,
+        "hrb_switch_triggered": false,
+        "voice_path": "2.4 GHz eSCO (0xFDDC)"
+      }
+    }
+  ],
+  "static_bluetoothd_hrb_opcodes": {
+    "helper_formula": "(raw | 0xFC00) & 0xFFFF",
+    "helper_va_arm64e": "0x1001ed844",
+    "commands": {
+      "HRBControl": {"bcm": "0xFE50", "aci": "0xFF77", "wire_confirmed": true},
+      "HRBAllowedBands": {"bcm": "0xFE51", "aci": "0xFF79", "wire_confirmed": true},
+      "HRBCreateConnection": {"bcm": "0xFE56", "aci": "0xFF7B", "wire_confirmed": false},
+      "HRBChangeConnectionBand": {"bcm": "0xFE57", "aci": "0xFF7C", "wire_confirmed": true},
+      "HRBWriteScanEnable": {"bcm": "0xFE58", "aci": "0xFF7D", "wire_confirmed": false},
+      "HRBWritePageScanActivity": {"bcm": "0xFE59", "aci": "0xFF7E", "wire_confirmed": false},
+      "HRBReadAFHChannelMap": {"bcm": "0xFE5A", "aci": "0xFF7F", "wire_confirmed": false},
+      "HRBClassificationBands": {"bcm": "0xFE5C", "aci": "0xFF7A", "wire_confirmed": true},
+      "HRBReadEnhancedTransmitPowerLevel": {"bcm": "0xFE5D", "aci": "0xFF78", "wire_confirmed": false},
+      "HRBSetAFHHostChannelClassification": {"bcm": "0xFE5E", "aci": "0xFF80", "wire_confirmed": false},
+      "HRBLimitChannelMap": {"bcm": "0xFE6D", "aci": "0xFFA9", "wire_confirmed": false},
+      "HRBSetBandEdges": {"bcm": "0xFE7D", "aci": "0xFF8E", "wire_confirmed": true}
+    }
+  },
+  "codec_and_latency": {
+    "a2dp_codec": "AAC-ELD",
+    "a2dp_sample_rate_hz": 48000,
+    "a2dp_vbr_max_kbps": 256,
+    "a2dp_rtp_bytes_per_30ms": 966,
+    "normal_mic_codec": "AAC-ELD-Stereo",
+    "normal_mic_sample_rate_hz": 24000,
+    "normal_mic_bitrate_kbps": 128,
+    "game_mode_mic_codec": "AAC-ELD-Stereo48K-10ms",
+    "game_mode_mic_sample_rate_hz": 48000,
+    "game_mode_mic_max_bitrate_kbps": 192,
+    "lossless_observed": false,
+    "jitter_buffer_ms_2_4ghz": 150,
+    "jitter_buffer_ms_5ghz_hrb": 30,
+    "flush_timeout_ms_2_4ghz": 200,
+    "flush_timeout_ms_5ghz_hrb": 60,
+    "afh_channel_map_hex": "FF FF FF FF FF FF FF FF FF 7F",
+    "afh_channel_count": 79,
+    "afh_frequency_ranges_mhz": [[5743, 5758], [5772, 5834]]
+  }
+}

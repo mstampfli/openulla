@@ -11,6 +11,7 @@ was observed; a missing command does not establish that a host lacks ULLA suppor
 | 2026-11-25 and 26, Pi 4B and Intel AX200 | AAP start on AirPods 5, with a Pi open-only control and bidirectional LMP diagnostics | Seven BlueZ files | [Report and frame index](2026-11-25-airpods5-pi-ax200/README.md) |
 | 2026-11-30 and 12-01, patched Pi 4B BCM4345C0 | Over-the-air LMP `0x73 → 07 73` acceptance, `0x74` scheduling and five-triple `0x7B/0x1C` band-range cycles on AirPods 5 | Nine BlueZ files | [Report and frame index](2026-12-01-airpods5-pi-0x73-bands/README.md) |
 | 2026-11-30 through 12-16, patched Pi 4B | Inbound traffic after AirPods 5 accepted `0x73`, with and without a local `0x74` schedule | 33 windows, seven also indexed above | [Report and frame index](2026-12-16-airpods5-pi-after-acceptance/README.md) |
+| 2026-12-26 and 27, M4 Air / `BCM_4388C2` | Boot-time `HRB` VSCs, live `ISM -> HRB` `U-NII-3` switch with `0xB4` LMP diagnostics, `0xFDDC` eSCO mic setup, `HandsfreeAoS` under Game Mode, and GarageBand negative test | Two PacketLogger traces (`7,985` and `14,817` HCI records) | [Report](2026-12-26-m4-air-bcm4388c2-hrb-5ghz/README.md) |
 
 ## What is preserved in the M1 captures
 
