@@ -146,6 +146,11 @@ def probe(link: L2capTransport | Simulated | None, seid: int, codec: int, capabi
         answers[what] = reject is None
         if reject is None:
             print(f"  {what:<28} ACCEPTED")
+            # The endpoint now holds this configuration and would refuse every later offer as in
+            # use, whatever it says. Give it back first, or stop: the rows below would mean nothing.
+            freed = avdtp.parse_header(exchange(link, avdtp.abort(seid), timeout))
+            if freed.signal != avdtp.SIG_ABORT or freed.message_type != avdtp.RESPONSE_ACCEPT:
+                raise ProtocolError(f"the sink did not give SEID {seid} back after accepting")
         else:
             refused += 1
             print(f"  {what:<28} refused: {reject}")

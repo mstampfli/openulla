@@ -192,6 +192,11 @@ def test_the_simulated_sink_exercises_both_branches_of_the_probe():
         capabilities=(avdtp.MEDIA_TRANSPORT, avdtp.media_codec(0xFF, whole)),
     )
     assert avdtp.parse_set_configuration_response(sink.answer(unaltered)) is None
+    # An endpoint that holds a configuration refuses the next for that alone, until it is aborted.
+    busy = avdtp.parse_set_configuration_response(sink.answer(unaltered))
+    assert busy is not None and (busy.category, busy.error) == (0, avdtp.SEP_IN_USE)
+    freed = avdtp.parse_header(sink.answer(avdtp.abort(vendor)))
+    assert (freed.signal, freed.message_type) == (avdtp.SIG_ABORT, avdtp.RESPONSE_ACCEPT)
     changed = bytearray(whole)
     changed[-1] ^= 0x01
     altered = avdtp.set_configuration(
@@ -200,6 +205,16 @@ def test_the_simulated_sink_exercises_both_branches_of_the_probe():
     )
     reject = avdtp.parse_set_configuration_response(sink.answer(altered))
     assert reject is not None and reject.category == avdtp.CATEGORY_MEDIA_CODEC
+
+
+def test_the_probe_gives_the_endpoint_back_after_an_accepted_offer(capsys):
+    """Issue 17: twelve offers after the accepted one were refused as in use, not for content."""
+    import a2dp_probe
+
+    assert a2dp_probe.main(["--simulate", "--probe", "--live", "00:00:00:00:00:00"]) == 0
+    printed = capsys.readouterr().out
+    assert "ACCEPTED" in printed and "INVALID_CODEC_PARAMETER" in printed
+    assert "SEP_IN_USE" not in printed
 
 
 def test_the_probe_runs_end_to_end_against_the_simulation():

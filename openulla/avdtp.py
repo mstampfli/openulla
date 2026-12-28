@@ -37,6 +37,7 @@ SINGLE_PACKET = 0  # the packet type this module builds and the only one it pars
 SIG_DISCOVER = 0x01
 SIG_GET_CAPABILITIES = 0x02
 SIG_SET_CONFIGURATION = 0x03
+SIG_ABORT = 0x0A
 SIG_GET_ALL_CAPABILITIES = 0x0C
 
 # Service categories.
@@ -45,11 +46,13 @@ CATEGORY_MEDIA_CODEC = 0x07
 
 MEDIA_TYPE_AUDIO = 0x00  # in the high nibble of the media codec capability's first byte
 
+SEP_IN_USE = 0x13
+
 # Error codes this tool can actually provoke, from the specifications. Anything else is printed
 # as a number rather than guessed at.
 ERROR_NAMES: dict[int, str] = {
     0x12: "BAD_ACP_SEID",
-    0x13: "SEP_IN_USE",
+    SEP_IN_USE: "SEP_IN_USE",
     0x17: "BAD_SERV_CATEGORY",
     0x18: "BAD_PAYLOAD_FORMAT",
     0x19: "NOT_SUPPORTED_COMMAND",
@@ -184,6 +187,15 @@ def parse_capabilities(data: bytes) -> tuple[Capability, ...]:
     return tuple(out)
 
 
+def abort(acp_seid: int, label: int = 0) -> bytes:
+    """Give a configured endpoint back, from any state (AVDTP 1.3, 8.15).
+
+    An endpoint that accepted a configuration is in use until it is closed or aborted, and answers
+    every further SetConfiguration with SEP_IN_USE, whatever that one offers.
+    """
+    return header(label, SIG_ABORT) + bytes((acp_seid << 2,))
+
+
 def set_configuration(
     acp_seid: int, int_seid: int, capabilities: tuple[Capability, ...], label: int = 0
 ) -> bytes:
@@ -224,6 +236,8 @@ class SimulatedSink:
             seid: (codec, endpoints[codec][1])
             for seid, codec in enumerate(sorted(endpoints), start=1)
         }
+        # Endpoints that hold a configuration: they refuse the next one until they are aborted.
+        self.in_use: set[int] = set()
 
     def answer(self, message: bytes) -> bytes:
         head = parse_header(message)
@@ -245,6 +259,8 @@ class SimulatedSink:
                 return header(head.label, head.signal, RESPONSE_REJECT) + bytes(
                     (CATEGORY_MEDIA_CODEC, 0x12)
                 )
+            if seid in self.in_use:
+                return header(head.label, head.signal, RESPONSE_REJECT) + bytes((0, SEP_IN_USE))
             codec, specific = self.by_seid[seid]
             offered = parse_capabilities(message[4:])
             for capability in offered:
@@ -254,6 +270,10 @@ class SimulatedSink:
                     return header(head.label, head.signal, RESPONSE_REJECT) + bytes(
                         (CATEGORY_MEDIA_CODEC, 0xE0)
                     )
+            self.in_use.add(seid)
+            return header(head.label, head.signal, RESPONSE_ACCEPT)
+        if head.signal == SIG_ABORT:
+            self.in_use.discard(message[2] >> 2)
             return header(head.label, head.signal, RESPONSE_ACCEPT)
         return header(head.label, head.signal, GENERAL_REJECT)
 
